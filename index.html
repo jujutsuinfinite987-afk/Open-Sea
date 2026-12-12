@@ -237,6 +237,8 @@ const SK=[
 const FR={Flame:'#ff6a1a',Ice:'#9fe8ff',Kilo:'#c9b27c',Bara:'#c44ad6'};
 const FRUIT_LABEL={Kilo:'Kilo Kilo no Mi',Flame:'Mera Mera no Mi',Ice:'Hie Hie no Mi',Bara:'Bara Bara no Mi'};
 const fruitDisplay=n=>FRUIT_LABEL[n]||n||'Sem fruta';
+// ===== RESET GERAL: para zerar todo mundo de novo, aumente ERA (aqui e no servidor.js) =====
+const ERA=2;try{if(localStorage.getItem('mar_era')!==String(ERA)){for(const k of['mar_conta','mar_dados','maraberto'])localStorage.removeItem(k);sessionStorage.removeItem('mar_boot');localStorage.setItem('mar_era',ERA)}}catch(e){}
 let D={money:500,fruit:null},kit=0,quest=null,boss=false;try{const b=sessionStorage.getItem('mar_boot');if(b!==null){sessionStorage.removeItem('mar_boot');Object.assign(D,JSON.parse(b)||{});window.__nuvemD=1}else if(localStorage.getItem('mar_conta')){const c=localStorage.getItem('mar_dados');if(c){Object.assign(D,JSON.parse(c)||{});window.__nuvemD=1}}}catch(e){}
 let save=()=>{window.nuvemSujo&&window.nuvemSujo()};
 const boom=(p,c,r,dmg)=>{ring(p.clone(),c,r);part(ball,c,p,.3,{grow:r*.7});burst(p,c,18,22);shake=1;areaAt(p,r,dmg,{kb:20,up:20,down:1,big:1,br:1})};
@@ -927,25 +929,26 @@ const campos=c=>({nome:{stringValue:c.nome},h:{stringValue:c.h},s:{stringValue:c
 const lerConta=d=>{const f=d.fields||{},g=k=>f[k]&&f[k].stringValue||'';return{nome:g('nome'),h:g('h'),s:g('s'),sid:g('sid'),dados:g('dados'),rev:Number(f.rev&&(f.rev.integerValue??f.rev.doubleValue))||0,ut:d.updateTime}};
 const novaConta=(id,x)=>({id,nome:'',h:'',s:'',sid:novoSid(),dados:'',rev:1,ut:null,sujo:0,devido:0,lf:Date.now(),env:0,morta:0,...x});
 let SC=null; // conta aberta neste aparelho (cache em memória)
+const docId=id=>'era'+ERA+'_'+id;
 async function flushConta(c,ka){if(!c.sujo||c.env)return !c.sujo;c.env=1;const rev=c.rev;
-try{for(let t=0;t<2;t++){const r=await fsGrav('contas',c.id,campos(c),{updateTime:c.ut},ka);
+try{for(let t=0;t<2;t++){const r=await fsGrav('contas',docId(c.id),campos(c),{updateTime:c.ut},ka);
 if(r.ok){c.ut=r.data.updateTime;c.lf=Date.now();if(c.rev===rev)c.sujo=0;return !c.sujo}
 if(r.status==404){c.morta=1;return false}if(!r.conflict)throw Error('Firestore '+r.status);
-const d=await fsLer('contas',c.id);if(!d||lerConta(d).sid!==c.sid){c.morta=1;return false}c.ut=d.updateTime}
+const d=await fsLer('contas',docId(c.id));if(!d||lerConta(d).sid!==c.sid){c.morta=1;return false}c.ut=d.updateTime}
 c.devido=Date.now()+15000}catch(e){c.devido=Date.now()+15000}finally{c.env=0}return false}
 function marcarConta(c,dados,urg){if(dados===c.dados)return;c.dados=dados;c.rev++;
 const q=Math.max(Date.now()+(urg?4000:60000),c.lf+10000);if(!c.sujo||q<c.devido)c.devido=q;c.sujo=1}
 setInterval(()=>{if(SC&&SC.sujo&&!SC.morta&&Date.now()>=SC.devido)flushConta(SC)},5000);
 async function authConta(tok){const[a,s]=String(tok||'').split('.');if(!a||!s)return null;const id=unb64u(a);if(!validaNome(id))return null;
 if(SC&&SC.id==id)return !SC.morta&&SC.sid==s?SC:null;
-const d=await fsLer('contas',id);if(!d||!d.fields||!d.fields.h)return null;const c=novaConta(id,lerConta(d));
+const d=await fsLer('contas',docId(id));if(!d||!d.fields||!d.fields.h)return null;const c=novaConta(id,lerConta(d));
 if(c.sid.length<20||c.sid!==s)return null;SC=c;return c}
 async function criarConta(id,nome,senha,dados){const s=hex(crypto.getRandomValues(new Uint8Array(16))),h=await scryptHex(senha,s),c=novaConta(id,{nome,h,s,dados});
-const w=await fsGrav('contas',id,campos(c),{exists:false});if(w.conflict)return null;if(!w.ok)throw erCx(w.status,'Firestore '+w.status+(w.status==403?' (as regras bloqueiam a escrita)':''));c.ut=w.data.updateTime;return c}
+const w=await fsGrav('contas',docId(id),campos(c),{exists:false});if(w.conflict)return null;if(!w.ok)throw erCx(w.status,'Firestore '+w.status+(w.status==403?' (as regras bloqueiam a escrita)':''));c.ut=w.data.updateTime;return c}
 async function abrirConta(id,senha){if(SC&&SC.id==id&&SC.sujo)await flushConta(SC);
-for(let t=0;t<3;t++){const d=await fsLer('contas',id);if(!d||!d.fields||!d.fields.h)return null;const c=novaConta(id,lerConta(d));
+for(let t=0;t<3;t++){const d=await fsLer('contas',docId(id));if(!d||!d.fields||!d.fields.h)return null;const c=novaConta(id,lerConta(d));
 if(await scryptHex(senha,c.s)!==c.h)return 0;
-c.sid=novoSid();c.rev++;const w=await fsGrav('contas',id,campos(c),{updateTime:c.ut});
+c.sid=novoSid();c.rev++;const w=await fsGrav('contas',docId(id),campos(c),{updateTime:c.ut});
 if(w.ok){c.ut=w.data.updateTime;c.lf=Date.now();return c}if(!w.conflict)throw erCx(w.status,'Firestore '+w.status)}
 throw erCx(503,'Conta ocupada, tente de novo.')}
 async function contaOp(op,raw){
@@ -956,14 +959,10 @@ if(senha.length<4||senha.length>64)throw erCx(400,'A senha precisa ter de 4 a 64
 if(!(window.crypto&&crypto.subtle))throw erCx(400,'Este navegador só libera a criptografia em https ou localhost.');
 await new Promise(r=>setTimeout(r,40));let c;
 if(op=='registrar'){
-if(await fsLer('contas',id)||await fsLer('nomes',id))throw erCx(409,'Esse nome já está em uso. Se é você, use Entrar.');
+if(await fsLer('contas',docId(id)))throw erCx(409,'Esse nome já está em uso. Se é você, use Entrar.');
 c=await criarConta(id,nome,senha,dadosOk(raw.dados)?raw.dados:'');if(!c)throw erCx(409,'Esse nome já está em uso. Se é você, use Entrar.')
 }else{
 c=await abrirConta(id,senha);
-if(c===null){ // conta do sistema antigo: migra o progresso na primeira entrada
-const leg=await fsLer('contas',await sha256Hex(String(raw.nome||'').trim().toLowerCase()+':'+senha)),sv=leg&&leg.fields&&leg.fields.save&&leg.fields.save.stringValue;
-if(!sv)throw erCx(401,'Nome ou senha incorretos.');
-c=await criarConta(id,(leg.fields.nome&&leg.fields.nome.stringValue)||nome,senha,dadosOk(sv)?sv:'');if(!c)c=await abrirConta(id,senha)}
 if(!c)throw erCx(401,'Nome ou senha incorretos.')}
 SC=c;return{ok:true,token:b64u(id)+'.'+c.sid,nome:c.nome,dados:c.dados}}
 const c=await authConta(raw.token);if(!c)throw erCx(401,'Sessão encerrada. Entre na conta de novo.');
@@ -1009,13 +1008,8 @@ if(conta&&!window.__nuvemD){const bp=$('bplay');bp.disabled=true;bp.textContent=
 const tenta=()=>api('carregar',{token:conta.tok}).then(j=>{sessionStorage.setItem('mar_boot',j.dados||'{}');location.reload()}).catch(e=>{if(e.status==401){conta=null;(localStorage.removeItem('mar_conta'),localStorage.removeItem('mar_dados'));rotulo();bp.disabled=false;bp.textContent='Jogar';modal('Sessão encerrada','<p class="cxp">Sua sessão acabou. Entre na conta novamente.</p>')}else{bp.textContent='Sem conexão…';setTimeout(tenta,4000)}});setTimeout(tenta,400)}
 if(!conta){const w=setInterval(()=>{if($('load')||window.travado)return;clearInterval(w);if($('mod').style.display==='grid')return;modal('Você não está logado','<p class="cxp">Você não está logado, por favor entre na sua conta para ter seu progresso salvo.</p><button id="cxa" class="cxb">Cadastrar/Entrar</button>');$('mx').textContent='Agora não';$('cxa').onclick=()=>telaConta(1)},400)}
 $('bconta').onclick=telaConta;rotulo();
-// TODO(Claude): REMOVER o código "fim dos tempos" (esta função + o 'else if' no resgate de códigos abaixo) na PRÓXIMA atualização. É só para resetar o jogo durante os testes.
-const fimDosTempos=()=>{modal('Fim dos tempos','<p class="cxp">Isso apaga TODO o progresso: neste aparelho e na nuvem (se estiver logado). Não dá para desfazer.</p><span id="fdm" class="cxm" role="alert"></span><button id="fdy" class="cxb" style="background:#a3200f;border-color:#5a0f06;box-shadow:0 4px 0 #3a0a04">Apagar tudo</button>');
-$('fdy').onclick=async()=>{const b=$('fdy'),m=$('fdm');b.disabled=true;b.textContent='Apagando…';
-try{if(conta&&!est.morto)await comTimeout(api('sair',{token:conta.tok,dados:'{}',fim:1}),9000)}catch(e){if(e.status!=401){m.textContent='Não consegui apagar na nuvem. Veja a internet e tente de novo.';b.disabled=false;b.textContent='Apagar tudo';return}}
-conta=null;est.morto=1;try{localStorage.clear();sessionStorage.clear()}catch(e){}location.reload()}};
 $('bcod').onclick=()=>{modal('Código','<input id="codin" placeholder="Digite o código" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:8px 0"><p id="codmsg" style="min-height:1.2em;margin:4px 0"></p><button id="codok">Resgatar</button>');
-const ok=()=>{const v=$('codin').value.trim().toLowerCase(),m=$('codmsg');if(v=='dinnerbone'){for(const n of Object.keys(FR))D.inv[n]=Math.max(1,Number(D.inv[n])||0);save();m.textContent='Todas as frutas foram adicionadas ao seu inventário!'}else if(v=='fim dos tempos')fimDosTempos();else if(v=='testadores beta'){D.codigos=D.codigos||{};if(D.codigos.beta){m.textContent='Você já usou esse código';return}
+const ok=()=>{const v=$('codin').value.trim().toLowerCase(),m=$('codmsg');if(v=='dinnerbone'){for(const n of Object.keys(FR))D.inv[n]=Math.max(1,Number(D.inv[n])||0);save();m.textContent='Todas as frutas foram adicionadas ao seu inventário!'}else if(v=='testadores beta'){D.codigos=D.codigos||{};if(D.codigos.beta){m.textContent='Você já usou esse código';return}
 D.codigos.beta=1;const tinha=D.boats.pato;D.boats.pato=1;if(!sail)D.bsel='pato';D.money+=5000;gain(1000,P.clone());xpUI();save();window.salvarJa&&window.salvarJa();
 m.textContent=(tinha?'Você já tinha o barco do Pato. ':'Barco do Pato liberado! ')+'+5.000 de Gold e +1.000 XP'}else m.textContent='Código inválido'};
 $('codok').onclick=ok;$('codin').onkeydown=e=>{if(e.key=='Enter')ok()}};
@@ -1435,7 +1429,7 @@ case'cheio':say('Servidor lotado',3);break;default:window.frutaNet&&window.fruta
 function off(msg){N.srv=null;ban(msg,5000);say(msg,4);hud()}
 function sair(quiet){N.quit=1;const w=N.ws;N.ws=null;N.ok=0;N.srv=null;if(w)try{if(w.readyState==1)w.send('{"t":"sair"}');w.close()}catch(e){}limpa();hud();if(!quiet)say('Modo offline',3)}
 function conectar(s){let w;try{w=new WebSocket(s.ws)}catch(e){return off('Endereço bloqueado pelo navegador (use wss:// ou abra o jogo pelo servidor)')}N.ws=w;N.srv=s;N.quit=0;
-w.onopen=()=>send({t:'j',n:nome(),lv:D.lv,mx:me.max,hp:Math.ceil(me.hp)});
+w.onopen=()=>send({t:'j',era:ERA,n:nome(),lv:D.lv,mx:me.max,hp:Math.ceil(me.hp)});
 w.onmessage=e=>{if(N.ws!==w)return;try{onmsg(JSON.parse(e.data))}catch(x){console.error(x)}};
 w.onclose=e=>{if(N.ws!==w)return;N.ws=null;N.ok=0;limpa();hud();if(N.quit)return;if(e.code==4005)return idleOut('Você ficou parado por 30 segundos e foi desconectado. Use o Modo AFK no menu quando for sair.');if(e.code==4002)return off('Servidor encerrado. Modo offline.');if(e.code==4003)return off('Servidor lotado. Modo offline.');
 const rst=e.code==4001;if(++N.tries>(rst?45:15))return off('Conexão perdida. Modo offline.');ban(rst?'Servidor reiniciando… reconectando':'Conexão perdida… tentando reconectar ('+N.tries+')',0);const igual=()=>!N.ws&&!N.quit&&N.srv===s;setTimeout(async()=>{if(!igual())return;const novo=(await tmo(achados(),6000).catch(()=>[])).find(x=>x.uid==s.uid);if(igual())conectar(novo||s)},rst?1500:Math.min(5000,1000+N.tries*700))}}
