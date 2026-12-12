@@ -28,7 +28,7 @@ button img,img.in{pointer-events:none;vertical-align:middle}button img.ic{width:
 .bar i,.bar u{position:absolute;left:0;top:0;bottom:0}.bar u{background:#ffe9a8;transition:width .5s .25s}.bar span{position:relative}
 
 #combo{right:calc(26% + 20px);top:30%;font:italic 800 38px 'Barlow Condensed',sans-serif;color:#ffd23f;text-align:center;line-height:.9}
-#msg{left:0;right:0;top:20%;text-align:center;font:italic 800 28px 'Barlow Condensed',sans-serif;pointer-events:none}
+#msg{z-index:30;left:0;right:0;top:20%;text-align:center;font:italic 800 28px 'Barlow Condensed',sans-serif;pointer-events:none}
 #vig{inset:0;box-shadow:inset 0 0 90px 20px #d00;opacity:0;pointer-events:none}
 #cross{left:50%;top:50%;transform:translate(-50%,-50%);font-size:26px;display:none;pointer-events:none}
 #joy{width:112px;height:112px;border-radius:50%;border:3px solid #fff6;background:#0002;pointer-events:none;left:calc(30px + env(safe-area-inset-left));bottom:34px}
@@ -1730,7 +1730,7 @@ function renderRoulette(){
     const t=Date.now(),tm=$('roulette-time'),n=$('roulette-next'),g=$('go'),last=localSpinLastAt(),nextAt=last?last+SPIN_CYCLE:0,left=Math.max(0,nextAt-t),used=left>0;
     if(tm)tm.textContent=fmtLocalTime(t);
     if(n)n.textContent=used?'Falta '+fmtLeftTxt(left)+' para você poder girar':'Você já pode girar!';
-    if(g&&!openSeaSpinBusy){g.disabled=used;g.textContent=used?'Ainda não':'Girar por '+moneyFmt(spinPrice())}
+    if(g&&!openSeaSpinBusy){const why=D.lv<20?'Precisa do nível 20 (você é '+D.lv+')':used?'Ainda não':D.money<spinPrice()?'Falta dinheiro: '+moneyFmt(spinPrice()):D.mao||window.__pend?'Guarde a fruta da mão primeiro':'';g.disabled=!!why;g.textContent=why||'Girar por '+moneyFmt(spinPrice())}
   };
   update();
   const timer=setInterval(()=>{if($('panel').style.display==='none'||!$('panel').classList.contains('roulette-panel')){clearInterval(timer);return}update()},1000);
@@ -1991,7 +1991,7 @@ addS(36,7,36,'#2c6b35',X,TOP+38,Z);addS(24,6,24,'#3a8442',X+14,TOP+43,Z-10);addS
 for(let k=0;k<5;k++){const a=k*1.26+.3;addB(2.2,2.2,26,'#5a3d22',X+Math.cos(a)*14,TOP+26,Z+Math.sin(a)*14,.45,-a+1.57,0)}
 for(let k=0;k<22;k++){const a=k*.286+rn()*.2,r=24+rn()*12,len=24+rn()*20,vx=X+Math.cos(a)*r,vz=Z+Math.sin(a)*r;addBn(.3,len,.3,'#2f6a2a',vx,TOP+36-len/2,vz);for(let j=1;j<4;j++)addSn(1,.4,1,'#3f8a33',vx,TOP+36-len*j/3.6,vz)}
 // plataforma
-addB(44,1.2,44,'#8a6236',X,TOP-.6,Z);addB(46,.5,46,'#5a3d22',X,TOP-1.4,Z);blocks.push({x:X,z:Z,w:22,d:22,h:TOP});blocks.push({x:X,z:Z,w:6,d:6,h:TOP+60});
+addB(44,1.2,44,'#8a6236',X,TOP-.6,Z);addB(46,.5,46,'#5a3d22',X,TOP-1.4,Z);blocks.push({x:X,z:Z,w:22,d:22,h:TOP});blocks.push({x:X,z:Z,w:6.4,d:6.4,h:TOP+60});
 for(const sx of[-1,1])for(const sz of[-1,1]){addB(2.2,TOP,2.2,'#5a3d22',X+sx*19,TOP/2,Z+sz*19);addB(1.2,1.2,26,'#5a3d22',X+sx*19,TOP*.55,Z,0,0,0);addB(26,1.2,1.2,'#5a3d22',X,TOP*.4,Z+sz*19)}
 // tábuas e corrimão da plataforma (com abertura onde chegam as pontes)
 for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){for(const o of[-1,1]){const px=dx?dx*22:o*13,pz=dz?dz*22:o*13;
@@ -2004,6 +2004,12 @@ addK(18,7,'#c9a14a',X,TOP+11.5,Z,.785);addK(15,4.5,'#b58a36',X,TOP+13.5,Z,.785);
 addB(10,.12,10,'#a5372f',X,TOP+.05,Z-14);addB(5,1.3,2.2,'#6b4423',X-8,TOP+.7,Z-9);addB(2.4,.8,2.4,'#8a5a32',X+8,TOP+.4,Z-9);
 for(const[bx,bz]of[[-10.5,-10.5],[10.5,-10.5],[-10.5,10.5],[10.5,10.5]])addSn(.7,.7,.7,'#ffd23f',X+bx,TOP+6.6,Z+bz);
 for(const k of[-1,1])addB(3,5,.2,k>0?'#a5372f':'#2f6b9a',X+k*8,TOP+5,Z-10.8);
+// colisão da casa na árvore: [x, z, largura, profundidade, altura acima da plataforma] (relativos ao centro)
+{const col=(x,z,w,d,h)=>blocks.push({x:X+x,z:Z+z,w:w/2,d:d/2,h:TOP+h});
+col(0,10.5,21,1.2,3.1);for(const x of[-10.5,10.5])col(x,0,1.2,21,3.1);
+for(const x of[-10.5,10.5])for(const z of[-10.5,10.5])col(x,z,1.2,1.2,8);
+col(-8,-9,5,2.2,1.4);col(8,-9,2.4,2.4,1);col(0,-10.2,1.4,1.4,5);
+for(const e of[-22,22])for(const o of[-13,13]){col(e,o,.8,18,2.4);col(o,e,18,.8,2.4)}}
 // ---- 4 pontes de madeira (escadas largas) até a casa ----
 const N=28,RUN=(88-22)/N,RISE=TOP/N;
 for(const[dx,dz]of[[-1,0],[1,0],[0,-1],[0,1]]){// dx,dz = lado de onde a ponte nasce
