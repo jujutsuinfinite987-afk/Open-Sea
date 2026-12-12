@@ -2139,40 +2139,41 @@ document.body.insertAdjacentHTML('beforeend','<style>#panel .mh button:disabled{
 }
 // ===== Chat estilo Roblox + balão de fala =====
 {document.body.insertAdjacentHTML('beforeend',`<button class="top" id="chatb" aria-label="Chat"><svg viewBox="0 0 24 24" width="24" height="24" fill="#fff"><path d="M4 3h16a2 2 0 012 2v10a2 2 0 01-2 2H11l-5 4v-4H4a2 2 0 01-2-2V5a2 2 0 012-2z"/></svg><i id="chatn"></i></button>
-<div id="chat"><div id="chatl" aria-live="polite"></div><div id="chatr"><input id="chati" maxlength="120" placeholder="Toque para conversar" autocomplete="off" enterkeyhint="send"><button id="chats" aria-label="Enviar">➤</button></div></div>
+<div id="chat"><div id="chatl" aria-live="polite"></div><div id="chatr"><input id="chati" maxlength="120" placeholder="Mensagem..." autocomplete="off" enterkeyhint="send"><button id="chats" aria-label="Enviar"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M3 20l19-8L3 4v6l12 2-12 2z"/></svg></button></div></div>
 <style>
 #chatb{position:fixed;right:calc(110px + env(safe-area-inset-right));z-index:6;display:grid;place-items:center;padding:0}
 #chatb.on{background:#f4f4f4}#chatb.on svg{fill:#14213d}
 #chatn{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font:700 12px/18px sans-serif;padding:0 4px;display:none}
-#chat{position:fixed;top:calc(54px + env(safe-area-inset-top));right:calc(78px + env(safe-area-inset-right));width:min(280px,36vw);height:min(170px,44vh);display:none;flex-direction:column;background:#101418b8;border-radius:10px;z-index:6;overflow:hidden;font:14px/1.3 'Barlow Condensed',sans-serif;color:#fff;text-align:left}
-#chat.digitando{top:4px;height:min(150px,44vh);background:#101418ee}
-#chatl{flex:1;min-height:0;overflow-y:auto;padding:6px 8px;touch-action:pan-y;font-size:16px;text-shadow:0 1px 2px #000;overflow-wrap:anywhere}
-#chatl div{margin-bottom:2px}#chatl b{margin-right:5px}#chatl .sis{color:#c8cdd6;font-style:italic}
-#chatr{display:flex;gap:4px;padding:5px}
-#chati{flex:1;min-width:0;border:1px solid #ffffff30;border-radius:7px;background:#000a;color:#fff;padding:6px 9px;font-size:16px;user-select:text;-webkit-user-select:text;outline:none}
-#chati:focus{border-color:#fff}
-#chats{width:34px;border:0;border-radius:7px;background:#3b8fd6;color:#fff;font-size:16px}
+#chat{position:fixed;top:calc(54px + env(safe-area-inset-top));right:calc(78px + env(safe-area-inset-right));width:min(290px,37vw);height:min(178px,46vh);display:none;flex-direction:column;background:linear-gradient(#14213df2,#14213dd0);border:2px solid #e0a83a;border-radius:14px;box-shadow:0 8px 22px #0007;z-index:6;overflow:hidden;font:15px/1.3 'Barlow Condensed',sans-serif;color:#fff;text-align:left;text-shadow:none}
+#chat.digitando{top:4px;height:min(160px,44vh)}
+#chatl{flex:1;min-height:0;overflow-y:auto;padding:8px 8px 2px;touch-action:pan-y;overflow-wrap:anywhere}
+#chatl div{width:fit-content;max-width:100%;margin-bottom:4px;padding:3px 9px;border-radius:9px;background:#ffffff14}
+#chatl b{margin-right:5px}#chatl small{margin-right:5px;color:#aab4c8}#chatl .sis{background:none;padding:0 2px;color:#ffd86b;font-size:13px}
+#chatr{display:flex;align-items:center;gap:6px;padding:6px;background:#0005}
+#chat #chati{flex:1;min-width:0;height:34px;border:1px solid #ffffff38;border-radius:17px;background:#ffffff18;color:#fff;padding:0 13px;font:500 16px 'Barlow Condensed',sans-serif;user-select:text;-webkit-user-select:text;outline:none}
+#chat #chati:focus{border-color:#ffd86b;background:#0008}
+#chat #chats{position:static;flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:#e0a83a;color:#14213d}
 .balao{position:fixed;z-index:3;transform:translate(-50%,-100%);max-width:200px;width:max-content;padding:6px 11px;border-radius:13px;background:#fff;color:#1b1d22;font:600 15px/1.25 'Barlow Condensed',sans-serif;text-align:center;text-shadow:none;pointer-events:none;overflow-wrap:anywhere;box-shadow:0 2px 8px #0006;display:none}
 .balao::after{content:'';position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 body.menu #chatb,body.menu #chat,body.menu .balao{display:none!important}
 </style>`);
-const box_=$('chat'),lista=$('chatl'),inp=$('chati'),bt=$('chatb'),baloes=new Map();let novas=0,ultima=0;
+const box_=$('chat'),lista=$('chatl'),inp=$('chati'),bt=$('chatb'),baloes=new Map();let novas=0,ultima=0,espera=0;
 const cores=['#ff6b6b','#5ab0ff','#4fe08a','#c58bff','#ff9f43','#ffd93d','#ff8fc7','#d9c3a0'];
 const cor=n=>cores[[...n].reduce((a,c)=>a+c.codePointAt(0),0)%cores.length];
 const selo=()=>{const e=$('chatn');e.textContent=novas>9?'9+':novas;e.style.display=novas?'block':'none'};
-const linha=(nome,texto)=>{const d=document.createElement('div');if(nome){const b=document.createElement('b');b.style.color=cor(nome);b.textContent=nome+':';d.append(b,texto)}else{d.className='sis';d.textContent=texto}
+const linha=(nome,texto,sala)=>{const d=document.createElement('div');if(nome){const b=document.createElement('b');b.style.color=cor(nome);b.textContent=nome+':';if(sala){const sm=document.createElement('small');sm.textContent='['+sala+']';d.append(sm)}d.append(b,texto)}else{d.className='sis';d.textContent=texto}
 const fim=lista.scrollHeight-lista.scrollTop-lista.clientHeight<30;lista.append(d);while(lista.children.length>60)lista.firstChild.remove();if(fim)lista.scrollTop=lista.scrollHeight};
 linha('', 'Bem-vindo ao chat!');
 bt.onclick=()=>{const abrir=box_.style.display!='flex';box_.style.display=abrir?'flex':'none';bt.classList.toggle('on',abrir);if(abrir){novas=0;selo();lista.scrollTop=lista.scrollHeight}else inp.blur()};
 const enviar=()=>{const t=inp.value.trim();if(!t)return inp.blur();if(!(window.__netOk&&window.__netOk()))return linha('','Entre num servidor para conversar.');
-if(Date.now()-ultima<1000)return linha('','Calma! Espere um segundo.');ultima=Date.now();window.__netSend({t:'c',m:t});inp.value='';inp.blur()};
+if(Date.now()-ultima<1000)return linha('','Calma! Espere um segundo.');ultima=Date.now();window.__netSend({t:'c',m:t});inp.value='';clearTimeout(espera);espera=setTimeout(()=>linha('','A mensagem não chegou. O servidor precisa do servidor.js novo.'),4000);inp.blur()};
 $('chats').onpointerdown=e=>{e.preventDefault();enviar()};
 // enquanto digita, as teclas não mexem no personagem
 for(const ev of['keydown','keyup'])inp.addEventListener(ev,e=>{e.stopPropagation();if(ev=='keydown'&&e.key=='Enter')enviar();if(e.key=='Escape')inp.blur()});
 inp.onfocus=()=>{box_.classList.add('digitando');for(const k in keys)keys[k]=0;jx=jy=0;hold=false};
 inp.onblur=()=>{box_.classList.remove('digitando');setTimeout(()=>lista.scrollTop=lista.scrollHeight,50)};
 addEventListener('keydown',e=>{if(e.code=='Slash'&&!document.body.classList.contains('menu')){e.preventDefault();if(box_.style.display!='flex')bt.onclick();inp.focus()}});
-window.chatNet=(m,f,eu)=>{const nome=String(m.n),texto=String(m.m);linha(nome,texto);if(box_.style.display!='flex'&&!eu){novas++;selo()}
+window.chatNet=(m,f,eu)=>{const nome=String(m.n),texto=String(m.m);if(eu)clearTimeout(espera);linha(nome,texto,m.s);if(box_.style.display!='flex'&&!eu){novas++;selo()}
 if(!f)return;let b=baloes.get(m.id);if(!b){b={el:document.createElement('div')};b.el.className='balao';document.body.append(b.el);baloes.set(m.id,b)}
 b.f=f;b.el.textContent=texto;b.fim=Date.now()+Math.min(9000,3500+texto.length*60)};
 const _pc=physics;physics=(f,dt,run)=>{const r=_pc(f,dt,run);if(f===me)for(const[id,b]of baloes){if(Date.now()>b.fim||(b.f!==me&&!foes.includes(b.f))){b.el.remove();baloes.delete(id)}else place(b.el,b.f.p,b.f===me?6:7.8)}return r};
