@@ -237,8 +237,8 @@ const SK=[
 const FR={Flame:'#ff6a1a',Ice:'#9fe8ff',Kilo:'#c9b27c',Bara:'#c44ad6'};
 const FRUIT_LABEL={Kilo:'Kilo Kilo no Mi',Flame:'Mera Mera no Mi',Ice:'Hie Hie no Mi',Bara:'Bara Bara no Mi'};
 const fruitDisplay=n=>FRUIT_LABEL[n]||n||'Sem fruta';
-let D={money:500,fruit:null},kit=0,quest=null,boss=false;try{Object.assign(D,JSON.parse(localStorage.getItem('maraberto')))}catch(e){}
-let save=()=>{try{localStorage.setItem('maraberto',JSON.stringify(D))}catch(e){}};
+let D={money:500,fruit:null},kit=0,quest=null,boss=false;try{const b=sessionStorage.getItem('mar_boot');if(b!==null){sessionStorage.removeItem('mar_boot');Object.assign(D,JSON.parse(b)||{});window.__nuvemD=1}else if(localStorage.getItem('mar_conta')){const c=localStorage.getItem('mar_dados');if(c){Object.assign(D,JSON.parse(c)||{});window.__nuvemD=1}}}catch(e){}
+let save=()=>{window.nuvemSujo&&window.nuvemSujo()};
 const boom=(p,c,r,dmg)=>{ring(p.clone(),c,r);part(ball,c,p,.3,{grow:r*.7});burst(p,c,18,22);shake=1;areaAt(p,r,dmg,{kb:20,up:20,down:1,big:1,br:1})};
 const FS=[()=>act(me,'p0',.45,[.14],()=>{const c=FR[D.fruit];part(ball,c,P.clone().add(new V3(0,3,0)),1,{v:fwd(me).multiplyScalar(70),hit:new Set,c}).m.scale.setScalar(1.5)}),
 ()=>act(me,'slam',.7,[.35],()=>boom(P.clone(),FR[D.fruit],14,26)),
@@ -329,7 +329,7 @@ for(let i=foes.length-1;i>=0;i--){const f=foes[i],far=dist2(P.x,P.z,f.p.x,f.p.z)
 if(f.gone){f.gone-=dt;if(f.gone<=0){S.remove(f.g);f.tag.remove();foes.splice(i,1);continue}}
 f.g.visible=f.p.distanceTo(P)<100;place(f.tag,f.p,f.th||(f.boss?8.5:6.4));html(f.tag,`${f.afk?'<div class="afkb">AFK</div><br>':''}${f.name}<div class="bar"><i style="background:#ff4d4d;width:${Math.ceil(Math.max(0,f.hp/f.max*100))}%"></i></div>`)}
 for(const s of camp)if(!s.f||!foes.includes(s.f)){s.t-=dt;if(s.t<=0){spawn(s);ring(s.f.p.clone(),'#b3261e',5)}}
-physics(giver,dt,false);place(gt,giver.p,6.5);wheel.rotation.z+=dt*(spinning?12:.5);near=spots.find(s=>dist2(P.x,P.z,s.x,s.z)<7);$('use').style.display=near?'block':'none';if(near)html($('use'),near.t);
+physics(giver,dt,false);place(gt,giver.p,6.5);wheel.rotation.z+=dt*(spinning?12:.5);near=(window.__maoSpot&&window.__maoSpot())||spots.find(s=>dist2(P.x,P.z,s.x,s.z)<7);$('use').style.display=near?'block':'none';if(near)html($('use'),near.t);
 if(dead){dead-=dt;if(dead<=0){dead=0;me.hp=me.max;me.down=0;nascer();for(const f of foes)f.hp=f.max}}
 
 NET.flush();for(let i=fx.length-1;i>=0;i--){const e=fx[i];e.life-=dt;if(e.d){e.pos.y+=dt*4;place(e.d,e.pos,0)}else{if(e.v){e.m.position.addScaledVector(e.v,dt);e.m.rotation.x+=dt*9}if(e.grow)e.m.scale.setScalar(1+e.grow*(1-e.life/e.max));if(e.spin)e.m.rotation.z+=e.spin*dt;(e.mat||e.m.material).opacity=Math.max(0,e.life/e.max);
@@ -589,7 +589,7 @@ D.inv=D.inv||{};D.spins=Math.max(0,Math.floor(Number(D.spins)||0));
 const closeP=()=>{$('panel').style.display='none';invPending=''};
 function panel(title,body){const p=$('panel');p.classList.remove('inventory-panel','store-panel','roulette-panel');p.style.display='flex';p.innerHTML=`<header><h2>${title}</h2><span>${brl(D.money)}</span><button aria-label="Fechar">✕</button></header><section>${body}</section>`;p.querySelector('header button').onclick=closeP}
 const card=(n,extra,btn,cls='')=>`<article class="${cls}" style="--c:${FR[n]}">${pic(n)}<h3>${fruitDisplay(n)}</h3><small>${INFO[n].type}. ${INFO[n].d}</small><em>${extra}</em>${btn}</article>`;
-const give=n=>{D.inv[n]=(D.inv[n]||0)+1;save()};
+const give=n=>{if(!D.mao)D.mao=n;else if(!(D.inv[n]>0))D.inv[n]=1;save();window.nuvemUrg&&window.nuvemUrg()};
 const fRow=(n,x,sel)=>`<article class="fr${sel?' sel':''}" style="--c:${FR[n]}">${pic(n)}<div><h3>${fruitDisplay(n)}</h3><small>${INFO[n].d}</small>${x}</div><ul>${(n=='Kilo'?[1,5]:[1,5,12,20]).map((l,i)=>`<li><kbd>${i+1}</kbd>★ ${l}</li>`).join('')}</ul></article>`;
 const byType=(list,row)=>['Logia','Paramecia'].map(t=>{const l=list.filter(n=>INFO[n].type==t);return l.length?`<h4>${t}</h4>`+l.map(row).join(''):''}).join('');
 function shop(){const y=$('panel').querySelector('section'),top=y?y.scrollTop:0;
@@ -763,10 +763,10 @@ function disposeFruitModel(root){
   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
 }
 POSE.eat=[-1.9,.6,-1.9,-.6,0,0,0,0];let eating=null,eatK=0;
-function startEat(n){if(!FR[n])return say('Essa fruta não existe');if(!(D.inv[n]>0))return say('Você não tem essa fruta no inventário');if(D.fruit==n)return say('Você já está usando essa fruta');if(dead||fly||sail||swim||me.air||me.stun>0||me.down>0||eating)return say('Não dá pra comer agora');closeP();me.act=null;me.blk=0;spin=0;hold=false;buf=0;kit=0;setKit();
-let m;try{m=fruitModel(n)}catch(e){console.error('Falha ao montar fruta:',n,e);return say('Não foi possível preparar essa fruta. Tente novamente')}if(!m)return say('Modelo dessa fruta indisponível');m.position.set(0,.9,1.6);me.body.add(m);eating={n,m,t:0,b:0,x:P.x,z:P.z};say('Comendo a fruta '+fruitDisplay(n)+'...',2)}
+function startEat(n,src){if(!FR[n])return say('Essa fruta não existe');if(!(D.inv[n]>0||D.mao===n))return say('Você não tem essa fruta');if(D.fruit==n)return say('Você já está usando essa fruta');if(dead||fly||sail||swim||me.air||me.stun>0||me.down>0||eating)return say('Não dá pra comer agora');closeP();me.act=null;me.blk=0;spin=0;hold=false;buf=0;kit=0;setKit();
+let m;try{m=fruitModel(n)}catch(e){console.error('Falha ao montar fruta:',n,e);return say('Não foi possível preparar essa fruta. Tente novamente')}if(!m)return say('Modelo dessa fruta indisponível');m.position.set(0,.9,1.6);me.body.add(m);eating={n,m,t:0,b:0,x:P.x,z:P.z,src:src||(D.inv[n]>0?'inv':'mao')};say('Comendo a fruta '+fruitDisplay(n)+'...',2)}
 function stopEat(){if(!eating)return;me.body.remove(eating.m);disposeFruitModel(eating.m);eating=null;me.act=null}
-function finishEat(){const n=eating.n;stopEat();D.inv[n]=Math.max(0,(Number(D.inv[n])||0)-1);if(!D.inv[n])delete D.inv[n];D.fruit=n;kit=1;setKit();save();for(let i=0;i<3;i++)ring(U(1+i*2),FR[n],8-i*2);burst(U(3),FR[n],40,22);part(col,FR[n],U(5),.7);shake=1.2;sfx(120,.6,'sawtooth');say('Você agora tem o poder da '+fruitDisplay(n)+'!',3)}
+function finishEat(){const n=eating.n,sr=eating.src;stopEat();if(sr=='mao'&&D.mao===n)D.mao=null;else{D.inv[n]=Math.max(0,(Number(D.inv[n])||0)-1);if(!D.inv[n])delete D.inv[n]}D.fruit=n;kit=1;setKit();save();for(let i=0;i<3;i++)ring(U(1+i*2),FR[n],8-i*2);burst(U(3),FR[n],40,22);part(col,FR[n],U(5),.7);shake=1.2;sfx(120,.6,'sawtooth');say('Você agora tem o poder da '+fruitDisplay(n)+'!',3)}
 const _pe=physics;physics=(f,dt,run)=>{if(f!=me||!eating)return _pe(f,dt,run);
 if(dead||me.stun>0||me.down>0||me.air){stopEat();say('Comida interrompida');return _pe(f,dt,run)}
 me.act={name:'eat',dur:9,at:[],i:0,move:0};me.t=0;P.x=eating.x;P.z=eating.z;me.v.set(0,0,0);_pe(f,dt,false);if(!eating)return;
@@ -872,7 +872,6 @@ tri.updateWorldMatrix(true,false);const tip=tri.localToWorld(new V3(0,0,isPika()
 if(F&&a.name[0]=='t'&&tip.distanceTo(tipA)>1)for(let n=0;n<2;n++)part(cube,n%2?'#fff':isPika()?'#ffe27a':'#9fe8ff',tip.clone().lerp(tipA,n/4),.22,{grow:-.8});tipA.copy(tip);
 if(F&&a.name[0]=='c'){orbe.visible=true;orbe.position.set(0,-2.7,0).applyEuler(Lf.rotation).add(Lf.position);orbe.rotation.y=clock*9;orbe.scale.setScalar(.8+Math.sin(clock*20)*.2+(a.name=='c3'?me.t*.6:0));
 if(Math.random()<dt*30){b.updateWorldMatrix(true,false);const p=b.localToWorld(orbe.position.clone()),d=new V3(rnd(3),rnd(3),rnd(3));part(cube,'#c8f4ff',p.clone().add(d),.25,{v:d.multiplyScalar(-3.5)})}}};
-{const grava=save;let pend=0;const junta=()=>{if(!pend)pend=setTimeout(()=>{pend=0;if(save===junta)grava()},2000)};save=junta;addEventListener('pagehide',()=>{if(save===junta)grava()})}
 // Menu, conta e salvamento (Firestore por REST, sem SDK)
 {let menuOn=true,frames=0;document.body.classList.add('menu');
 for(const ev of['keydown','keyup'])addEventListener(ev,e=>{if(menuOn)e.stopImmediatePropagation()},true);
@@ -880,27 +879,44 @@ const cfg={leve:true,som:true};try{Object.assign(cfg,JSON.parse(localStorage.get
 const aplicar=()=>{PRM=Math.min(devicePixelRatio,cfg.leve?.8:1.25);PR=PRM;R.setPixelRatio(PR);rs();sun.castShadow=!cfg.leve;try{localStorage.setItem('mar_cfg',JSON.stringify(cfg))}catch(e){}};aplicar();
 const _sf=sfx;sfx=(...a)=>{if(cfg.som)_sf(...a)};const _am=ai;ai=(f,dt)=>menuOn?false:_am(f,dt);
 let conta=null;try{conta=JSON.parse(localStorage.getItem('mar_conta'))}catch(e){}
-const API='https://firestore.googleapis.com/v1/projects/star-super-v2/databases/(default)/documents/';
-const nuvem=async(path,data,extra='')=>{const r=await fetch(API+path+'?key=AIzaSyDxnSJSTHuEnmzMZj-z-1YiTEo8cLLGbKk'+extra,data&&{method:'PATCH',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:Object.fromEntries(Object.entries(data).map(([k,v])=>[k,{stringValue:v}]))})});if(r.status==404&&!data)return null;if(!r.ok)throw Error(r.status==403?'Libere as regras do Firestore':'Erro '+r.status);return r.json()};
 const fechar=()=>$('mod').style.display='none';
-const sha256=async d=>{if(window.crypto&&crypto.subtle)return new Uint8Array(await crypto.subtle.digest('SHA-256',d));
-const K=[],h=[],frac=x=>(x-Math.floor(x))*4294967296|0,rot=(x,n)=>x>>>n|x<<32-n;for(let n=2;K.length<64;n++){let p=1;for(let i=2;i*i<=n;i++)if(n%i==0)p=0;if(!p)continue;if(h.length<8)h.push(frac(Math.sqrt(n)));K.push(frac(Math.cbrt(n)))}
-const m=new Uint8Array(Math.ceil((d.length+9)/64)*64),v=new DataView(m.buffer);m.set(d);m[d.length]=128;v.setUint32(m.length-4,d.length*8);
-for(let o=0;o<m.length;o+=64){const w=[];let[a,b,c,e,f,g,i,j]=h;for(let t=0;t<64;t++){w[t]=t<16?v.getInt32(o+t*4):w[t-16]+(rot(w[t-15],7)^rot(w[t-15],18)^w[t-15]>>>3)+w[t-7]+(rot(w[t-2],17)^rot(w[t-2],19)^w[t-2]>>>10)|0;
-const x=j+(rot(f,6)^rot(f,11)^rot(f,25))+(f&g^~f&i)+K[t]+w[t]|0,y=(rot(a,2)^rot(a,13)^rot(a,22))+(a&b^a&c^b&c)|0;j=i;i=g;g=f;f=e+x|0;e=c;c=b;b=a;a=x+y|0}
-[a,b,c,e,f,g,i,j].forEach((x,k)=>h[k]=h[k]+x|0)}
-const r=new DataView(new ArrayBuffer(32));h.forEach((x,k)=>r.setInt32(k*4,x));return new Uint8Array(r.buffer)};
 const modal=(t,h)=>{const m=$('mod');m.style.display='grid';m.innerHTML=`<div class="folha"><h2>${t}</h2>${h}<button id="mx">Fechar</button></div>`;$('mx').onclick=fechar};
-const rotulo=()=>$('bconta').textContent=conta?conta.nome:'Conta';
-function telaConta(){if(conta){modal(conta.nome,'<button id="sair">Sair da conta</button>');$('sair').onclick=()=>{conta=null;localStorage.removeItem('mar_conta');rotulo();fechar()};return}
-modal('Conta','<input id="nm" placeholder="Nome" maxlength="16"><input id="sn" type="password" placeholder="Senha"><button id="ok">Entrar ou criar</button><span id="msg"></span>');
-$('ok').onclick=async()=>{const msg=t=>$('msg').textContent=t,nome=$('nm').value.trim(),n=nome.toLowerCase(),sn=$('sn').value;
-if(!/^[\p{L}\p{N}_ ]{3,16}$/u.test(nome)||sn.length<4)return msg('Nome com 3 letras ou mais e senha com 4 ou mais');$('ok').disabled=true;msg('Aguarde…');
-try{const id=[...await sha256(new TextEncoder().encode(n+':'+sn))].map(x=>x.toString(16).padStart(2,'0')).join(''),doc=await nuvem('contas/'+id);
-if(!doc){if(await nuvem('nomes/'+encodeURIComponent(n)))throw Error('Senha errada, ou esse nome já é de outra pessoa');await nuvem('nomes/'+encodeURIComponent(n),{ok:'1'},'&currentDocument.exists=false');await nuvem('contas/'+id,{save:JSON.stringify(D),nome})}
-conta={id,nome};localStorage.setItem('mar_conta',JSON.stringify(conta));
-if(doc){jogou=false;save=()=>{};localStorage.setItem('maraberto',doc.fields.save.stringValue);return location.reload()}
-rotulo();fechar()}catch(e){msg(e.message);$('ok').disabled=false}}}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),est={sujo:0,env:0,ult:'',t:0,due:0,falha:0,morto:0,urg:0,base:''};
+const rotulo=()=>$('bconta').textContent=conta?conta.nome:'Entrar';
+const pronto=()=>!conta||window.__nuvemD;
+const stTxt=()=>{const t=!conta?'Visitante: nada é salvo':est.morto?'Sessão encerrada':est.falha?'Sem conexão, tentando de novo…':est.env||est.sujo?'Salvando…':'Salvo na nuvem';for(const i of['pnv','nvst']){const e=$(i);if(e)e.textContent=t}};window.stTxt=stTxt;
+const api=async(p,b)=>{const base=est.base||(est.base=await openSeaApiBase());let r;try{r=await fetch(base+'/api/conta/'+p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),signal:AbortSignal.timeout(15000)})}catch(e){est.base='';throw Error('Sem conexão com o servidor')}
+let j={};try{j=await r.json()}catch(e){}if(!r.ok||j.ok===false){const e=Error(j.error||'Erro '+r.status);e.status=r.status;throw e}return j};
+const caiu=()=>{est.morto=1;stTxt();say('Sua conta foi aberta em outro aparelho. Voltando ao menu…',5);setTimeout(()=>{(localStorage.removeItem('mar_conta'),localStorage.removeItem('mar_dados'));location.reload()},4000)};
+const agenda=ms=>{const due=Date.now()+ms;if(est.t&&est.due<=due)return;clearTimeout(est.t);est.due=due;est.t=setTimeout(()=>{est.t=0;enviar()},ms)};
+async function enviar(){if(!conta||est.env||est.morto||!pronto())return;const d=JSON.stringify(D);if(d===est.ult){est.sujo=0;stTxt();return}const urg=est.urg;est.urg=0;est.env=1;est.sujo=0;stTxt();
+try{await api('salvar',{token:conta.tok,dados:d,urg});est.ult=d;est.falha=0}catch(e){if(e.status==401){est.env=0;return caiu()}est.falha++;est.sujo=1;est.urg=urg;agenda(Math.min(60000,4000*2**est.falha))}
+est.env=0;stTxt();if(est.sujo&&!est.t&&!est.falha)agenda(est.urg?1200:15000)}
+const copia=()=>{try{localStorage.setItem('mar_dados',JSON.stringify(D))}catch(e){}};
+window.nuvemSujo=()=>{if(!conta||!pronto()||est.morto)return;copia();est.sujo=1;agenda(15000);stTxt()};
+window.nuvemUrg=()=>{if(!conta||!pronto()||est.morto)return;copia();est.sujo=1;est.urg=1;agenda(1200);stTxt()};
+const beacon=()=>{if(conta&&pronto()&&!est.morto)copia();if(!conta||!pronto()||est.morto||!est.base)return;const d=JSON.stringify(D);if(d===est.ult)return;try{if(navigator.sendBeacon(est.base+'/api/conta/salvar',new Blob([JSON.stringify({token:conta.tok,dados:d,urg:1})],{type:'text/plain'})))est.ult=d}catch(e){}};
+document.body.insertAdjacentHTML('beforeend','<style>#mod .cxt{display:flex;gap:6px}#mod .cxt button{flex:1;font-size:22px;opacity:.65;box-shadow:0 3px 0 #3b1f08}#mod .cxt button.on{opacity:1;background:#2f8f3a;color:#fff3c4;border-color:#1d5a24;box-shadow:0 3px 0 #12381a}#mod .cxb{background:#2f8f3a;color:#fff3c4;border-color:#1d5a24;box-shadow:0 4px 0 #12381a;font-size:26px}#mod .cxb:disabled{opacity:.6}.cxl{display:flex;flex-direction:column;gap:4px;font:700 13px system-ui;color:#5a3210}.cxk{display:flex;align-items:center;gap:8px;font:600 13px system-ui}.folha .cxk input{width:18px;height:18px;padding:0}.cxm{min-height:1.3em;font:600 13px system-ui;color:#a3200f}.cxm.ok{color:#1d6a2a}.cxp{margin:0;font:600 14px/1.4 system-ui}.cxn{font:12px system-ui;opacity:.7;text-align:center}.cxu{display:flex;align-items:center;gap:12px}.cxu b{width:46px;height:46px;flex:none;border-radius:50%;background:#2f8f3a;color:#fff3c4;display:grid;place-items:center;font:28px "Pirata One",serif}.cxu strong{display:block;font:26px "Pirata One",serif}.cxu small{font:600 12px system-ui;color:#1d6a2a}#pnv{display:block;text-align:center;color:#fff3c4;font:600 13px system-ui;text-shadow:0 1px 3px #000;margin-bottom:6px}</style>');
+const comTimeout=(p,ms)=>Promise.race([p,new Promise((_,j)=>setTimeout(()=>j(Error('tempo')),ms))]);
+function telaConta(modo){
+if(conta){modal('Minha conta',`<div class="cxu"><b>${esc(conta.nome[0]||'?').toUpperCase()}</b><div><strong>${esc(conta.nome)}</strong><small id="nvst"></small></div></div><p class="cxp">Dinheiro, fruta, nível, maestrias e inventário ficam salvos na nuvem.</p><button id="sair">Sair da conta</button>`);stTxt();
+$('sair').onclick=async()=>{$('sair').disabled=true;$('sair').textContent='Saindo…';try{await comTimeout(api('sair',{token:conta.tok,dados:JSON.stringify(D),fim:1}),8000)}catch(e){}(localStorage.removeItem('mar_conta'),localStorage.removeItem('mar_dados'));location.reload()};return}
+modal('Conta',`<div class="cxt"><button id="t1">Entrar</button><button id="t2">Criar conta</button></div><label class="cxl">Nome<input id="nm" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false"></label><label class="cxl">Senha<input id="sn" type="password" maxlength="64"></label><label class="cxl" id="l3">Repetir senha<input id="s2" type="password" maxlength="64" autocomplete="new-password"></label><label class="cxk"><input type="checkbox" id="vs">Mostrar senha</label><button id="ok" class="cxb">Entrar</button><span id="msg" class="cxm" role="alert"></span><small class="cxn">Visitantes perdem tudo ao sair do servidor.</small>`);
+let cad=0;const msg=(t,ok)=>{const e=$('msg');e.textContent=t;e.className='cxm'+(ok?' ok':'')};
+const aba=n=>{cad=n;$('t1').classList.toggle('on',!n);$('t2').classList.toggle('on',!!n);$('l3').style.display=n?'':'none';$('ok').textContent=n?'Criar conta':'Entrar';$('sn').autocomplete=n?'new-password':'current-password';msg('')};
+$('t1').onclick=()=>aba(0);$('t2').onclick=()=>aba(1);aba(modo?1:0);
+$('vs').onchange=()=>{$('sn').type=$('s2').type=$('vs').checked?'text':'password'};
+const go=async()=>{if($('ok').disabled)return;const nome=$('nm').value.trim().replace(/\s+/g,' '),senha=$('sn').value;
+if(!/^[\p{L}\p{N}_ ]{3,16}$/u.test(nome))return msg('Nome com 3 a 16 letras, números ou _');if(senha.length<4)return msg('A senha precisa de pelo menos 4 caracteres');if(cad&&senha!==$('s2').value)return msg('As senhas não são iguais');
+$('ok').disabled=true;msg('Aguarde…',1);
+try{let dados;if(cad){try{dados=localStorage.getItem('maraberto')}catch(e){}if(!dados)dados=JSON.stringify(D)}
+const j=await api(cad?'registrar':'entrar',{nome,senha,dados});
+localStorage.setItem('mar_conta',JSON.stringify({id:j.nome.toLowerCase(),nome:j.nome,tok:j.token}));sessionStorage.setItem('mar_boot',j.dados||'{}');localStorage.setItem('mar_dados',j.dados||'{}');if(cad)try{localStorage.removeItem('maraberto')}catch(e){}
+msg(cad?'Conta criada!':'Bem-vindo!',1);location.reload()}catch(e){msg(e.message);$('ok').disabled=false}};
+$('ok').onclick=go;$('sn').onkeydown=$('s2').onkeydown=e=>{if(e.key=='Enter')go()}}
+if(conta&&!window.__nuvemD){const bp=$('bplay');bp.disabled=true;bp.textContent='Carregando…';
+const tenta=()=>api('carregar',{token:conta.tok}).then(j=>{sessionStorage.setItem('mar_boot',j.dados||'{}');location.reload()}).catch(e=>{if(e.status==401){conta=null;(localStorage.removeItem('mar_conta'),localStorage.removeItem('mar_dados'));rotulo();bp.disabled=false;bp.textContent='Jogar';modal('Sessão encerrada','<p class="cxp">Sua sessão acabou. Entre na conta novamente.</p>')}else{bp.textContent='Sem conexão…';setTimeout(tenta,4000)}});setTimeout(tenta,400)}
+if(!conta){const w=setInterval(()=>{if($('load')||window.travado)return;clearInterval(w);if($('mod').style.display==='grid')return;modal('Você não está logado','<p class="cxp">Você não está logado, por favor entre na sua conta para ter seu progresso salvo.</p><button id="cxa" class="cxb">Cadastrar/Entrar</button>');$('mx').textContent='Agora não';$('cxa').onclick=()=>telaConta(1)},400)}
 $('bconta').onclick=telaConta;rotulo();
 $('bcod').onclick=()=>{modal('Código','<input id="codin" placeholder="Digite o código" autocomplete="off" style="width:100%;box-sizing:border-box;padding:10px;font-size:16px;margin:8px 0"><p id="codmsg" style="min-height:1.2em;margin:4px 0"></p><button id="codok">Resgatar</button>');
 const ok=()=>{const v=$('codin').value.trim().toLowerCase(),m=$('codmsg');if(v=='dinnerbone'){for(const n of Object.keys(FR))D.inv[n]=Math.max(1,Number(D.inv[n])||0);save();m.textContent='Todas as frutas foram adicionadas ao seu inventário!'}else m.textContent='Código inválido'};
@@ -912,19 +928,17 @@ let jogou=false,abrindo=false;
 $('bplay').onclick=()=>{if(abrindo)return;abrindo=true;fechar();const v=$('veu');v.style.pointerEvents='auto';
 v.animate([{opacity:0},{opacity:1}],{duration:350,fill:'forwards'}).onfinish=()=>{menuOn=false;jogou=true;window.ilhaAtual=-1;document.body.classList.remove('menu');$('capa').style.display='none';
 v.animate([{opacity:1},{opacity:0}],{duration:600,fill:'forwards'}).onfinish=()=>{v.style.pointerEvents='none';abrindo=false}}};
-document.body.insertAdjacentHTML('beforeend','<button class="top" id="menub" aria-label="Menu" style="right:calc(60px + env(safe-area-inset-right))"></button><div id="pausa"><button id="pret">Retomar jogo</button><button id="pafk">Modo AFK</button><button id="pmenu">Voltar ao menu</button></div>');
-const pausa=v=>{$('pausa').style.display=v?'grid':'none';window.pausado=!!v;if(v){hold=false;jx=jy=0;for(const k in keys)keys[k]=false}};$('pret').onclick=()=>pausa(0);addEventListener('keydown',e=>{if(e.code=='Escape'&&!menuOn&&!window.travado)pausa($('pausa').style.display!='grid')});document.body.insertAdjacentHTML('beforeend','<style>#pausa button{min-width:230px}#pausa #pret{background:#2f8f3a;color:#fff3c4;font-size:30px}#pausa #pafk{background:#3b8fd6;color:#fff;border-color:#1d4f80;box-shadow:0 4px 0 #12304f}#panel .gb{grid-template-columns:repeat(2,1fr)}</style>');
+document.body.insertAdjacentHTML('beforeend','<button class="top" id="menub" aria-label="Menu" style="right:calc(60px + env(safe-area-inset-right))"></button><div id="pausa"><small id="pnv"></small><button id="pret">Retomar jogo</button><button id="pafk">Modo AFK</button><button id="pmenu">Voltar ao menu</button></div>');
+const pausa=v=>{if(v&&window.stTxt)stTxt();$('pausa').style.display=v?'grid':'none';window.pausado=!!v;if(v){hold=false;jx=jy=0;for(const k in keys)keys[k]=false}};$('pret').onclick=()=>pausa(0);addEventListener('keydown',e=>{if(e.code=='Escape'&&!menuOn&&!window.travado)pausa($('pausa').style.display!='grid')});document.body.insertAdjacentHTML('beforeend','<style>#pausa button{min-width:230px}#pausa #pret{background:#2f8f3a;color:#fff3c4;font-size:30px}#pausa #pafk{background:#3b8fd6;color:#fff;border-color:#1d4f80;box-shadow:0 4px 0 #12304f}#panel .gb{grid-template-columns:repeat(2,1fr)}</style>');
 $('menub').onclick=()=>{hold=false;pausa(1)};$('pausa').onclick=e=>{if(e.target==$('pausa'))pausa(0)};
-$('pmenu').onclick=()=>{salvar();pausa(0);menuOn=true;document.body.classList.add('menu');$('capa').style.display=''};
-const salvar=async()=>{if(!jogou)return'';const dados=JSON.stringify(D);try{localStorage.setItem('maraberto',dados)}catch(e){}
-if(!conta)return'Salvo no aparelho';try{await nuvem('contas/'+conta.id,{save:dados,nome:conta.nome});return'Progresso salvo'}catch(e){return'Salvo só no aparelho (sem nuvem)'}};
-addEventListener('visibilitychange',()=>{if(document.hidden)salvar()});addEventListener('pagehide',()=>salvar());
+$('pmenu').onclick=async()=>{const b=$('pmenu');if(b.dataset.f!='1'){b.disabled=true;b.textContent='Saindo…';try{if(conta&&!est.morto)await comTimeout(api('sair',{token:conta.tok,dados:JSON.stringify(D)}),7000)}catch(e){if(e.status!=401){b.disabled=false;b.dataset.f='1';b.textContent='Falhou ao salvar. Toque para sair mesmo assim';return}}}location.reload()};
+addEventListener('visibilitychange',()=>{if(document.hidden)beacon()});addEventListener('pagehide',beacon);
 // PvP proibido só na Ilha inicial (terra e cais); no Mar Aberto e nas outras ilhas é liberado
 const segura=p=>p.z<250&&(sdf(p.x,p.z)<=2||(Math.abs(p.x)<3.5&&p.z>46&&p.z<77));
 const _pil=physics;physics=(f,dt,run)=>{_pil(f,dt,run);if(f!=me||dead||menuOn)return;const d=sdf(P.x,P.z),mar=d>6&&!segura(P);if(d>2&&!mar)return;
 const longe=x=>dist2(P.x,P.z,x.cx,x.cz),i=mar?'mar':ILHAS.indexOf([...ILHAS].sort((a,b)=>longe(a)-longe(b))[0]);if(i===window.ilhaAtual)return;window.ilhaAtual=i;if(!mar)D.ilha=i;
 const el=$('ilha'),pvp=i===0?'PvP proibido':'PvP ativado';el.firstChild.textContent=mar?'Mar Aberto':ILHAS[i].nome;el.lastChild.textContent=pvp;el.getAnimations().forEach(a=>a.cancel());
-el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none',offset:.15},{opacity:1,offset:.8},{opacity:0}],3500);if(!mar)salvar().then(t=>el.lastChild.textContent=pvp+(t?' · '+t:''))};
+el.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none',offset:.15},{opacity:1,offset:.8},{opacity:0}],3500);if(!mar&&window.nuvemUrg)window.nuvemUrg()};
 {const _hs=hit;hit=(a,t,d,o)=>{if(a==me&&t&&t.remote&&(segura(a.p)||segura(t.p))){say('PvP proibido na Ilha inicial',1.5);return}return _hs(a,t,d,o)}}
 const passo=p=>$('rota').firstChild.style.left=p+'%';
 (async()=>{passo(30);await Promise.race([document.fonts.load("20px 'Pirata One'"),new Promise(r=>setTimeout(r,2500))]);passo(70);
@@ -1160,6 +1174,7 @@ const MAP={t0:'p0',t1:'p1',t2:'p2',t3:'p3',c0:'p0',c1:'slam',c2:'up',c3:'slam'},
 const N={ws:null,ok:0,id:0,srv:null,ack:0,rec:0,rp:0,ev:[],fxq:[],ping:0,tries:0,quit:0,ia:0,info:{},kl:{},sn:0,run:false,nm:null},rem=new Map();
 const tmo=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(0),ms))]),send=o=>{if(N.ws&&N.ws.readyState==1)N.ws.send(JSON.stringify(o))};
 const nome=()=>{if(!N.nm){try{N.nm=JSON.parse(localStorage.getItem('mar_conta')).nome}catch(e){}N.nm=N.nm||'Jogador'+(1000+Math.random()*9000|0)}return N.nm};
+window.__netSend=send;window.__netOk=()=>!!(N.ok&&N.ws&&N.ws.readyState==1);
 N.R=fn=>{const o=N.rec;N.rec=1;try{return fn()}finally{N.rec=o}};
 
 // ---- gravação dos efeitos do jogador local (tudo passa por part/after/sfx) ----
@@ -1253,7 +1268,7 @@ case'd':dano(m);break;
 case'p':N.ping=Math.round(performance.now()-m.c);break;
 case'reset':dead=0;me.hp=me.max;me.down=0;me.stun=0;me.act=null;N.ack=m.q;nascer();break;
 case'av':if(m.k==='reload'){mostrarAvisoReload();break}ban(m.m,m.k=='reinicio'?0:6000);say(m.m,5);break;
-case'cheio':say('Servidor lotado',3)}}
+case'cheio':say('Servidor lotado',3);break;default:window.frutaNet&&window.frutaNet(m)}}
 function off(msg){N.srv=null;ban(msg,5000);say(msg,4);hud()}
 function sair(quiet){N.quit=1;const w=N.ws;N.ws=null;N.ok=0;N.srv=null;if(w)try{if(w.readyState==1)w.send('{"t":"sair"}');w.close()}catch(e){}limpa();hud();if(!quiet)say('Modo offline',3)}
 function conectar(s){let w;try{w=new WebSocket(s.ws)}catch(e){return off('Endereço bloqueado pelo navegador (use wss:// ou abra o jogo pelo servidor)')}N.ws=w;N.srv=s;N.quit=0;
@@ -1391,8 +1406,8 @@ const SHOP_CYCLE=5*60*60*1000,SPIN_CYCLE=2*60*60*1000;
 const moneyFmt=n=>'$'+Number(n||0).toLocaleString('pt-BR');
 const accountToken=()=>{
   try{const a=JSON.parse(localStorage.getItem('mar_conta')||'null');if(a&&typeof a.id==='string'&&a.id)return a.id}catch(e){}
-  let id=localStorage.getItem('mar_guest_id');
-  if(!id){id='g'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Math.random().toString(36).slice(2)+Date.now().toString(36));try{localStorage.setItem('mar_guest_id',id)}catch(e){}}
+  let id=window.__gid;
+  if(!id)id=window.__gid='g'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Math.random().toString(36).slice(2)+Date.now().toString(36));
   return id;
 };
 const apiBaseFromWS=ws=>String(ws||'').replace(/^wss:/,'https:').replace(/\/s\/[^/?#]+(?:[?#].*)?$/,'');
@@ -1476,7 +1491,7 @@ function renderStore(){
   $('panel').querySelectorAll('[data-store-tab]').forEach(b=>b.onclick=()=>{openSeaStoreTab=b.dataset.storeTab;renderStore()});
   $('panel').querySelectorAll('[data-buy-fruit]').forEach(b=>b.onclick=async()=>{
     const n=b.dataset.buyFruit,c=FRUIT_PRICE[n]||INFO[n].price;
-    if(openSeaStoreBusy)return;
+    if(openSeaStoreBusy)return;if(!maoLivre())return;
     if(D.lv<20)return say('Só dá para comprar frutas a partir do nível 20');
     if(D.money<c)return say('Dinheiro insuficiente');
     if(!(openSeaStoreState?.shop?.stock?.[n]>0))return say('Essa fruta não tem estoque');
@@ -1486,7 +1501,7 @@ function renderStore(){
       D.money-=c;give(n);
       if(result.stock)openSeaStoreState.shop.stock=result.stock;
       saveLocalStoreCache();
-      say(fruitDisplay(n)+' comprada e guardada no inventário!',2.5);renderStore();
+      say(fruitDisplay(n)+' comprada! Ela está na sua mão.',2.5);renderStore();
     }catch(e){
       if(e.data&&e.data.stock){openSeaStoreState.shop.stock=e.data.stock;saveLocalStoreCache()}
       say(e.data&&e.data.error?e.data.error:e.message,3);renderStore();
@@ -1522,21 +1537,19 @@ shop=async function(){
 };
 const shopSpot=spots.find(s=>s.t==='Abrir venda de frutas');if(shopSpot)shopSpot.f=shop;
 
-const spinPrice=()=>Math.min(50000,7500+2500*Math.max(0,Math.floor(Number(D.spins)||0)));
+const spinPrice=()=>300+110*Math.max(0,Math.floor(Number(D.spins)||0));
 function localSpinLastAt(){
-  let saved=0;try{saved=Number(localStorage.getItem(spinCacheKey()))||0}catch(e){}
+  let saved=0;
   let legacy=0;
   if(!saved&&!Number(D.lastSpinAt)&&D.lastSpinSlot!=null){
     // Converte o último bloqueio antigo apenas se ele ainda pertencer à janela BRT atual.
     const now=Date.now(),oldSlot=Math.floor((now+3*60*60*1000)/SPIN_CYCLE);
     if(Number(D.lastSpinSlot)===oldSlot){legacy=(oldSlot+1)*SPIN_CYCLE-3*60*60*1000-SPIN_CYCLE;}
-    if(legacy>0)try{localStorage.setItem(spinCacheKey(),String(legacy))}catch(e){}
   }
   return Math.max(saved,Number(D.lastSpinAt)||0,legacy);
 }
 function setLocalSpinLastAt(at){
   D.lastSpinAt=at;delete D.lastSpinSlot;
-  try{localStorage.setItem(spinCacheKey(),String(at))}catch(e){}
   save();
 }
 function rollLocalFruit(){const r=Math.random();return r<.002?'Magma':r<.007?'Bara':r<.027?'Pika':r<.047?'Dia':r<.092?'Ice':r<.292?'Flame':'Kilo'}
@@ -1555,12 +1568,12 @@ function renderRoulette(){
     if(openSeaSpinBusy)return;
     const now=Date.now(),last=localSpinLastAt(),left=last+SPIN_CYCLE-now;
     if(last&&left>0)return say('Falta '+fmtLeftTxt(left)+' para você poder girar');
-    const cost=spinPrice();if(D.lv<20)return say('Só dá para roletar a partir do nível 20');if(D.money<cost)return say('Dinheiro insuficiente');
+    const cost=spinPrice();if(D.lv<20)return say('Só dá para roletar a partir do nível 20');if(D.money<cost)return say('Dinheiro insuficiente');if(!maoLivre())return;
     openSeaSpinBusy=true;$('go').disabled=true;$('go').textContent='Girando…';
     const won=rollLocalFruit();D.money-=cost;D.spins=(Number(D.spins)||0)+1;give(won);setLocalSpinLastAt(now);
     let i=0;const k=Object.keys(FR);
     const tick=()=>{const end=++i>=22,n=end?won:k[i%k.length],r=$('reel');if(r){r.innerHTML=pic(n,end?'win':'');r.style.setProperty('--c',FR[n])}const rn=$('rname');if(rn)rn.textContent=end?'Você ganhou: '+fruitDisplay(n)+' · '+gradeLabel(n):fruitDisplay(n);sfx(300+i*20,.05);if(!end)return setTimeout(tick,50+i*i*.6);
-      openSeaSpinBusy=false;update();say('Você ganhou '+fruitDisplay(won)+'! A fruta está no inventário.',3)
+      openSeaSpinBusy=false;update();say('Você ganhou '+fruitDisplay(won)+'! A fruta está na sua mão.',3)
     };tick();
   };
 }
@@ -1905,4 +1918,39 @@ for(const[k,x,z]of[[3,225,946],[4,165.5,1204]])spots.push({get x(){return sail?9
 // ===== Balanceamento geral: frutas fortes demais no começo perdem dano, fracas ganham; inimigos mais duros =====
 {const BAL={Flame:.9,Ice:.85,Pika:.8,Dia:.85,Bara:.9,Kilo:1.25,Magma:.8};
 const _hb=hit;hit=(a,t,d,o)=>{if(a===me&&t!==me)d*=kit==1?(BAL[D.fruit]||1):kit==2?.9:1;else if(t===me&&a!==me)d*=a.slot&&a.slot.monkey?({m:1.9,g:2.5,M:3}[a.slot.kind]||2.3):1.3;return _hb(a,t,d,o)}}
+
+// ===== Fruta na mão e frutas no chão (todos da sala veem e podem pegar) =====
+window.maoLivre=()=>{if(D.mao||window.__pend){say('Sua mão está ocupada: guarde, coma ou deixe a fruta que está segurando',3);return false}return true};
+{
+for(const k of Object.keys(D.inv||{}))if(!(D.inv[k]>0)||!FR[k])delete D.inv[k];else D.inv[k]=1;
+if(D.mao&&!FR[D.mao])D.mao=null;
+const drops=new Map(),beamG=new T.CylinderGeometry(.18,.18,16,8,1,true),nm=n=>fruitDisplay(n);let hm=null,hn=null,pend=null;
+const urg=()=>{save();window.nuvemUrg&&window.nuvemUrg()};
+const setPend=v=>{pend=v;window.__pend=v};
+const sync=()=>{const w=D.mao&&!eating?D.mao:null;if(w===hn)return;if(hm){me.L[1].remove(hm);disposeFruitModel(hm);hm=null}hn=w;if(w){try{hm=fruitModel(w);hm.scale.setScalar(.45);hm.position.set(0,-1.9,.5);me.L[1].add(hm)}catch(e){hm=null}}};
+const mk=d=>{if(drops.has(d.id)||!FR[d.f])return;let m;try{m=fruitModel(d.f)}catch(e){return}m.scale.setScalar(.6);const g=new T.Group,b=new T.Mesh(beamG,new T.MeshBasicMaterial({color:FR[d.f],transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));b.position.y=7;g.add(m,b);g.position.set(d.x,d.y+1.2,d.z);S.add(g);d.g=g;d.m=m;d.b=b;d.exp=Date.now()+(+d.ttl||6e5);drops.set(d.id,d)};
+const rm=id=>{const d=drops.get(id);if(!d)return;S.remove(d.g);disposeFruitModel(d.m);d.b.material.dispose();drops.delete(id)};
+const receba=f=>{if(!D.mao){D.mao=f;urg();say('Você pegou '+nm(f)+'. Aperte o botão para ver as opções',3.5)}else if(!(D.inv[f]>0)){D.inv[f]=1;urg();say(nm(f)+' guardada no inventário (mão ocupada)',3)}else say('Sua mão está ocupada e você já tem essa fruta. Ela foi perdida',4)};
+window.frutaNet=m=>{switch(m.t){
+case'fl':[...drops.keys()].forEach(rm);(m.l||[]).forEach(d=>mk({...d}));break;
+case'fd':mk({...m.d});if(m.ok&&pend&&pend.k=='dr'){setPend(null);D.mao=null;urg();closeP();say('Você deixou '+nm(m.d.f)+' no chão por 10 minutos',3)}break;
+case'fp':rm(m.id);if(m.ok){setPend(null);receba(m.f)}break;
+case'fx':rm(m.id);break;
+case'fe':setPend(null);say(m.r||'Não foi possível',3)}};
+function soltar(){const n=D.mao;if(!n||dead||eating||pend)return;if(sail||swim||fly)return say('Não dá para deixar a fruta aqui');const f=fwd(me),x=Math.round((P.x+f.x*2.5)*10)/10,z=Math.round((P.z+f.z*2.5)*10)/10,y=Math.round(P.y*10)/10;
+if(window.__netOk&&window.__netOk()){setPend({k:'dr',t:Date.now()});window.__netSend({t:'dr',f:n,x,y,z})}
+else{D.mao=null;urg();mk({id:'l'+Date.now(),f:n,x,y,z,ttl:6e5});closeP();say('Você deixou '+nm(n)+' no chão por 10 minutos',3)}}
+function pegar(d){if(D.mao||pend||dead)return;if(String(d.id)[0]=='l'){rm(d.id);receba(d.f);return}setPend({k:'pg',t:Date.now()});window.__netSend({t:'pg',id:d.id})}
+let conf=0;
+function menuMao(){const n=D.mao;if(!n){conf=0;return closeP()}const tem=D.inv[n]>0,confirma=conf==n&&D.fruit&&D.fruit!=n;
+panel('Fruta na mão',`<div class="mh" style="display:flex;flex-direction:column;gap:10px;text-align:center"><div>${pic(n)}<h3>${nm(n)}</h3><small>${INFO[n].d}</small></div>${confirma?`<p class="warn">Comer ${nm(n)} apaga o poder da ${nm(D.fruit)}.</p>`:''}<button class="big" id="mg" ${tem?'disabled':''}>${tem?'Inventário cheio (já tem 1)':'Guardar no inventário'}</button><button class="big" id="mc" ${D.fruit==n?'disabled':''}>${confirma?'Confirmar: Comer':'Comer'}</button><button class="big" id="md">Deixar no chão</button></div>`);
+$('mg').onclick=()=>{if(D.inv[n]>0)return;D.inv[n]=1;D.mao=null;conf=0;urg();closeP();say(nm(n)+' guardada no inventário',2.5)};
+$('mc').onclick=()=>{if(D.fruit&&D.fruit!=n&&conf!=n){conf=n;return menuMao()}conf=0;startEat(n,'mao')};
+$('md').onclick=()=>{conf=0;soltar()}}
+window.__maoSpot=()=>{if(dead||eating||window.pausado)return null;if(D.mao)return{t:'Fruta: '+nm(D.mao),f:menuMao};if(pend)return null;let b=null,bd=5;for(const d of drops.values()){const q=Math.hypot(P.x-d.x,P.z-d.z);if(q<bd&&Math.abs(P.y-d.y)<8){bd=q;b=d}}return b?{t:'Pegar '+nm(b.f),f:()=>pegar(b)}:null};
+const _fp=physics;physics=(f,dt,run)=>{const r=_fp(f,dt,run);if(f==me){sync();const n=Date.now();if(pend&&n-pend.t>5000){setPend(null);say('O servidor não respondeu',3)}let i=0;for(const d of[...drops.values()]){if(n>=d.exp){rm(d.id);continue}d.g.position.y=d.y+1.2+Math.sin(clock*2+i++)*.25;d.m.rotation.y+=dt*1.2}}return r};
+const _m1h=m1;m1=(...a)=>{if(D.mao)return say('Com a fruta na mão você não ataca',1.5);return _m1h(...a)};
+const _skh=skill;skill=(...a)=>{if(D.mao)return say('Com a fruta na mão você não ataca',1.5);return _skh(...a)};
+document.body.insertAdjacentHTML('beforeend','<style>#panel .mh button:disabled{background:#8b8b8b;color:#d8d8d8;border-color:#666;box-shadow:none;opacity:.8}</style>');
+}
 </script></body></html>
