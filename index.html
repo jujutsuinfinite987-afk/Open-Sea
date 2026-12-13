@@ -913,15 +913,20 @@ const FS="https://firestore.googleapis.com/v1/projects/star-super-v2/databases/(
 let base="",baseT=0,busy=0,tm=0;
 const conta=()=>{try{return JSON.parse(localStorage.getItem("mar_conta"))}catch(e){return null}},tok=()=>{const c=conta();return c&&c.tok||""};
 const http=u=>String(u||"").replace(/^wss:/,"https:").replace(/^ws:/,"http:").replace(/\/s\/.*$/,"");
-const ping=async b=>{try{const r=await fetch(b+"/mp/ok",{signal:AbortSignal.timeout(6000)});return r.ok&&(await r.json()).ok===1}catch(e){return false}};
-// acha o servidor que tem os pagamentos: este mesmo endereço, ou o que se anuncia com "pag" no Firestore
+const falhas=[];
+const ping=async b=>{try{const r=await fetch(b+"/mp/ok",{signal:AbortSignal.timeout(7000)});if(r.ok&&(await r.json()).ok===1)return true;falhas.push(b.replace(/^https?:\/\//,"").slice(0,28)+" "+r.status)}catch(e){falhas.push(b.replace(/^https?:\/\//,"").slice(0,28)+" "+(e&&e.name||"erro"))}return false};
+// acha o servidor que tem os pagamentos: 1) o endereço onde o jogo foi aberto, 2) o próprio celular (porta 8080, não depende do túnel),
+// 3) os servidores anunciados com "pag" no Firestore
 async function achar(){
   if(base&&Date.now()-baseT<12e4)return base;
+  falhas.length=0;
   if(/^https?:$/.test(location.protocol)&&await ping(location.origin))return baseT=Date.now(),base=location.origin;
-  let j={};try{j=await(await fetch(FS,{signal:AbortSignal.timeout(9000)})).json()}catch(e){throw Error("Sem conexão para abrir o pagamento")}
-  const c=(j.documents||[]).map(d=>d.fields||{}).filter(f=>f.pag&&f.pag.booleanValue&&f.url&&Date.now()-Number(f.ts&&f.ts.integerValue||0)<3e5).map(f=>http(f.url.stringValue));
-  for(const b of c)if(await ping(b))return baseT=Date.now(),base=b;
-  throw Error("A loja está fora do ar agora. Tente de novo daqui a pouco.");
+  for(const b of["http://127.0.0.1:8080","http://localhost:8080"])if(location.origin!==b&&await ping(b))return baseT=Date.now(),base=b;
+  let j={},lista=[];try{j=await(await fetch(FS,{signal:AbortSignal.timeout(9000)})).json()}catch(e){falhas.push("firestore "+(e&&e.name||"erro"))}
+  lista=(j.documents||[]).map(d=>d.fields||{}).filter(f=>f.pag&&f.pag.booleanValue&&f.url).sort((x,y)=>Number(y.ts&&y.ts.integerValue||0)-Number(x.ts&&x.ts.integerValue||0)).map(f=>http(f.url.stringValue));
+  if(!lista.length)falhas.push("nenhum servidor com pagamentos no Firestore");
+  for(const b of[...new Set(lista)])if(await ping(b))return baseT=Date.now(),base=b;
+  throw Error("A loja está fora do ar ("+falhas.slice(0,3).join("; ")+"). Reinicie o servidor e tente de novo.");
 }
 async function post(rota,corpo){
   const b=await achar();let r,j={};
@@ -958,26 +963,41 @@ function esperar(){
   tm=setInterval(async()=>{if(++n>100)return clearInterval(tm);if(await verificar())clearInterval(tm)},6000);
 }
 let ov=null;
-function fechar(){clearInterval(tm);clearInterval(ov&&ov.t);ov&&ov.e.remove();ov=null}
+function fechar(){clearInterval(tm);ov&&(clearInterval(ov.t),ov.e.remove());ov=null}
+// O jogo esconde tudo que não é o menu enquanto está no menu (body.menu>*:not(...)) e põe position:fixed em todo botão.
+// Por isso a janela do Pix tem regras próprias que vencem essas.
+const CSS_PIX=`html body>#mppix,html body.menu>#mppix{visibility:visible!important;position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#000d;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));font:600 14px system-ui,sans-serif;color:#3b1f08;text-shadow:none}
+#mppix *{text-shadow:none;box-sizing:border-box}
+#mppix .cx{margin:auto;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;width:min(760px,100%);background:#f6e2b0;border:3px solid #1f0f04;border-radius:14px;padding:14px}
+#mppix button{position:static!important;width:auto!important;height:auto!important;border-radius:9px!important;border:3px solid #1f0f04!important;color:#fff!important;padding:10px 12px;font:700 16px system-ui,sans-serif!important;touch-action:manipulation;overflow:visible}
+#mppix #mpb{background:#22a95a!important}#mppix #mpx{background:#c8361b!important}
+#mppix textarea{width:100%;font:12px monospace;padding:6px;border-radius:8px;border:2px solid #1f0f04;resize:none;color:#000;background:#fff;touch-action:auto;user-select:text;-webkit-user-select:text}
+#mppix .qr{width:min(44vh,230px);height:min(44vh,230px);min-width:140px;min-height:140px;background:#fff;padding:6px;border-radius:8px;display:block;margin:0 auto;image-rendering:pixelated}
+#mppix.fim .qr,#mppix.fim #mpb,#mppix.fim textarea{opacity:.25;pointer-events:none}`;
+const LIMITE=120; // segundos para pagar
 function tela(j,msg){
   fechar();
+  if(!document.getElementById("mppixcss")){const st=document.createElement("style");st.id="mppixcss";st.textContent=CSS_PIX;document.head.append(st)}
   const e=document.createElement("div");e.id="mppix";
-  e.style.cssText="position:fixed;inset:0;z-index:99998;background:#000c;display:flex;align-items:center;justify-content:center;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));font:600 14px system-ui,sans-serif";
-  e.innerHTML=`<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;max-width:min(760px,100%);max-height:100%;overflow:auto;background:#f6e2b0;color:#3b1f08;border:3px solid #1f0f04;border-radius:14px;padding:14px">
-<div style="flex:0 0 auto;text-align:center"><div style="font:700 20px system-ui">Pague com Pix</div><div id="mpv" style="margin:2px 0 6px"></div>${j.qr?`<img alt="QR Code Pix" style="width:min(46vh,220px);height:min(46vh,220px);background:#fff;padding:6px;border-radius:8px" src="data:image/png;base64,${j.qr}">`:""}</div>
+  e.innerHTML=`<div class="cx">
+<div style="flex:0 0 auto;text-align:center"><div style="font:700 20px system-ui">Pague com Pix</div><div id="mpv" style="margin:2px 0 6px"></div>${j.qr?`<img class="qr" alt="QR Code Pix" src="data:image/png;base64,${j.qr}">`:`<div class="qr" style="display:grid;place-content:center">Use o código ao lado</div>`}</div>
 <div style="flex:1 1 250px;min-width:0;display:flex;flex-direction:column;gap:8px">
-<div>1. Abra o app do seu banco e escolha <b>Pix</b>.<br>2. Leia o QR Code <b>ou</b> use o Pix Copia e Cola.</div>
-<textarea id="mpc" readonly rows="3" style="width:100%;box-sizing:border-box;font:12px monospace;padding:6px;border-radius:8px;border:2px solid #1f0f04;resize:none"></textarea>
-<button id="mpb" style="padding:10px;border:3px solid #1f0f04;border-radius:9px;background:#22a95a;color:#fff;font:700 16px system-ui">Copiar código Pix</button>
-<div id="mps" style="min-height:1.3em">Aguardando o pagamento…</div>
-<button id="mpx" style="padding:7px;border:3px solid #1f0f04;border-radius:9px;background:#c8361b;color:#fff;font:700 14px system-ui">Cancelar</button></div></div>`;
+<div>1. Abra o app do seu banco e escolha <b>Pix</b>.<br>2. Leia o QR Code <b>ou</b> use o Pix Copia e Cola.<br>⏱ Você tem <b>2 minutos</b> para pagar.</div>
+<div id="mpt" style="font:800 28px system-ui;text-align:center">2:00</div>
+<textarea id="mpc" readonly rows="3"></textarea>
+<button id="mpb">Copiar código Pix</button>
+<div id="mps" style="min-height:1.3em;text-align:center">Aguardando o pagamento…</div>
+<button id="mpx">Cancelar</button></div></div>`;
   document.body.append(e);
-  const $=i=>e.querySelector("#"+i);$("mpv").textContent=j.titulo+" · R$ "+Number(j.valor).toFixed(2).replace(".",",");$("mpc").value=j.copia;
-  $("mpb").onclick=async()=>{try{await navigator.clipboard.writeText(j.copia)}catch(x){$("mpc").select();document.execCommand("copy")}$("mpb").textContent="Copiado ✔";setTimeout(()=>$("mpb")&&($("mpb").textContent="Copiar código Pix"),2500)};
+  const $=i=>e.querySelector("#"+i),fim=Date.now()+LIMITE*1000;
+  $("mpv").textContent=j.titulo+" · R$ "+Number(j.valor).toFixed(2).replace(".",",");$("mpc").value=j.copia;
+  $("mpb").onclick=async()=>{try{await navigator.clipboard.writeText(j.copia)}catch(x){$("mpc").select();try{document.execCommand("copy")}catch(y){}}$("mpb").textContent="Copiado ✔";setTimeout(()=>$("mpb")&&($("mpb").textContent="Copiar código Pix"),2500)};
   $("mpc").onclick=()=>$("mpc").select();
   $("mpx").onclick=()=>{fechar();msg("Pagamento cancelado")};
-  ov={e,t:setInterval(()=>{const r=Math.max(0,Math.round((j.expira-Date.now())/1000)),s=$("mps");if(!s)return;if(r<=0){clearInterval(ov.t);s.textContent="O Pix expirou. Feche e gere outro."}},1000)};
-  let n=0;tm=setInterval(async()=>{if(++n>450)return clearInterval(tm);if(await verificar()){fechar()}},4000);
+  const tic=()=>{const r=Math.max(0,Math.ceil((fim-Date.now())/1000));$("mpt").textContent=Math.floor(r/60)+":"+String(r%60).padStart(2,"0");
+    if(r<=0&&!e.classList.contains("fim")){e.classList.add("fim");clearInterval(tm);$("mps").textContent="⏰ Tempo esgotado. Este Pix foi cancelado: não pague. Toque em Cancelar e gere outro.";msg("O tempo do Pix acabou");setTimeout(verificar,3000)}};
+  tic();ov={e,t:setInterval(tic,500)};
+  clearInterval(tm);tm=setInterval(async()=>{if(await verificar())fechar()},3000);
 }
 async function comprar(tipo,id,msg){
   if(!tok()){msg("Entre na sua conta para comprar");return}
