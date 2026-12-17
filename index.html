@@ -3484,6 +3484,17 @@ function abrir(c){
   if(!ativa&&!livre(m))return;D.mq=ativa?null:{c,i,n:0};liga();grava();say(ativa?"Missão abandonada":"Missão aceita: "+m.t,3);closeP()})}
 window.abrirChain=abrir;window.abrirMissoes=()=>abrir("pirata");
 window.__arlongHud=()=>{const q=act();if(!q)return"Sem missão";const m=CH[q.c].st[q.i];return"Mate "+(m.boss?m.a:m.a)+" "+q.n+"/"+m.need};
+// Resumo somente de leitura para o quadro de missões: não altera progresso nem dados salvos.
+window.__OS_MISSION_SUMMARY=()=>Object.entries(CH).map(([key,C])=>{
+ const q=act(),active=!!(q&&q.c===key),doneFlags=C.st.map(m=>!!feitas()[m.k]);
+ const doneAll=doneFlags.every(Boolean);
+ let index=active?q.i:C.st.findIndex((m,i)=>!doneFlags[i]);
+ if(index<0)index=C.st.length-1;
+ const m=C.st[index],lockedFaction=!aplica(key),lockedLevel=!active&&!doneAll&&lv()<m.lv,lockedReq=!active&&!doneAll&&!lockedFaction&&!lockedLevel&&falta(m);
+ const locked=lockedFaction||lockedLevel||lockedReq;
+ let status=active?"EM ANDAMENTO":doneAll?"CONCLUÍDAS":lockedFaction?"OUTRA FACÇÃO":lockedLevel?"NÍVEL "+m.lv:lockedReq?"PRÉ-REQUISITO":"DISPONÍVEL";
+ return {key,npc:C.nome.replace(/\s*[·].*$/,""),island:C.ilha,task:doneAll?"Todas as missões concluídas":m.t,status,progress:active?Math.max(0,Number(q.n)||0):0,need:m.need,level:m.lv,active,done:doneAll,locked};
+});
 /* marcador ❗ em cima do NPC */
 const MK={};for(const c in CH){const e=tag();e.textContent="❗";e.style.cssText+=";font:800 42px system-ui;color:#ffd23f;text-shadow:0 0 8px #000,0 3px 0 #7a3d00;display:none";MK[c]=e}
 const ph0=physics;physics=function(a,dt,mv){const r=ph0(a,dt,mv);
@@ -3492,15 +3503,7 @@ const ph0=physics;physics=function(a,dt,mv){const r=ph0(a,dt,mv);
  return r};
 setInterval(liga,1500);
 setTimeout(liga,3000);
-/* seta da missão: mostra onde pegar a próxima missão (ou onde está o alvo) */
-{const w=document.createElement("div");w.style.cssText="position:fixed;left:50%;transform:translateX(-50%);top:calc(72px + env(safe-area-inset-top));z-index:25;pointer-events:none;display:none;font:700 14px 'Barlow Condensed',sans-serif;color:#ffd23f;text-shadow:0 1px 2px #000;background:#10131acc;border-radius:8px;padding:4px 12px;white-space:nowrap";document.body.append(w);
- let t=0;const f=physics;physics=(a,dt,mv)=>{const r=f(a,dt,mv);if(a!==me)return r;t+=dt;if(t<.3)return r;t=0;
-  if(document.body.classList.contains("menu")){w.style.display="none";return r}
-  const q=act();let c=null,txt="";
-  if(q){c=q.c;txt="Missão ativa"}else{let b=-1;for(const k in CH){if(!aplica(k))continue;CH[k].st.forEach(m=>{if(livre(m)&&lv()<=m.lv+10&&m.lv>b){b=m.lv;c=k}})}txt=c?"Pegar missão":""}
-  const n=c&&CH[c].npc();if(!n){w.style.display="none";return r}
-  const dx=n.p.x-P.x,dz=n.p.z-P.z,sy=Math.sin(yaw),cy=Math.cos(yaw),ang=Math.atan2(dx*cy-dz*sy,-dx*sy-dz*cy)*180/Math.PI;
-  w.innerHTML='<i style="display:inline-block;font-style:normal;transform:rotate('+ang.toFixed(0)+'deg)">▲</i> '+txt+': '+CH[c].ilha+' ('+Math.round(Math.hypot(dx,dz))+'m)';w.style.display="block";return r}}
+/* Etiqueta superior de direção removida: o quadro lateral agora centraliza todas as ordens. */
 console.info("Open Sea 1.9: missões padronizadas, arena do Arlong e inimigos espalhados.");
 }catch(err){console.error("Falha nas missões padronizadas:",err);try{say("Missões padronizadas não carregaram. Veja o console.",4)}catch{}}})();
 </script>
@@ -3784,12 +3787,24 @@ for(const[x,z]of[[-30,1192],[30,1192],[-58,1180],[58,1180],[-22,1232],[22,1232]]
 .os-toast small{display:block;margin-top:3px;font:600 10px system-ui,sans-serif;opacity:.72}
 @keyframes osToastIn{from{opacity:0;transform:translateY(-9px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes osToastOut{to{opacity:0;transform:translateY(-8px) scale(.98)}}
-#os-quest-pill{position:fixed;z-index:19;left:calc(10px + env(safe-area-inset-left));top:calc(55px + env(safe-area-inset-top));width:min(220px,34vw);padding:7px 10px;border:1px solid #ffffff38;border-left:3px solid #ffd166;border-radius:8px;background:#101c2bd9;box-shadow:0 4px 12px #0005;pointer-events:none;color:#fff;font:600 12px/1.15 system-ui,sans-serif;text-shadow:0 1px 2px #000}
-#os-quest-pill b{display:block;color:#ffd978;font-size:9px;letter-spacing:1.2px;margin-bottom:3px}
-#os-quest-pill span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
-#os-quest-pill small{display:block;margin-top:3px;color:#dce8f4;font-size:10px}
-#os-quest-pill i{display:block;height:3px;margin-top:5px;border-radius:4px;background:#ffffff28;overflow:hidden}
-#os-quest-pill i em{display:block;height:100%;background:linear-gradient(90deg,#f7ba45,#ffe8a4);width:0;transition:width .2s}
+#os-quest-pill{position:fixed;z-index:28;left:auto;right:calc(14px + env(safe-area-inset-right));top:calc(104px + env(safe-area-inset-top));width:min(360px,calc(100vw - 28px));max-height:170px;padding:8px 9px;border:1px solid #ffffff45;border-top:3px solid #ffd166;border-radius:10px;background:linear-gradient(145deg,#12283beF,#101722ed);box-shadow:0 7px 20px #0008;pointer-events:auto;color:#fff;font:600 12px/1.15 system-ui,sans-serif;text-shadow:0 1px 2px #000;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);overflow:hidden}
+#os-quest-pill .os-mission-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 6px;border-bottom:1px solid #ffffff26}
+#os-quest-pill .os-mission-head b{display:block;color:#ffd978;font-size:12px;letter-spacing:.9px;margin:0}
+#os-quest-pill .os-mission-head span{color:#b9cfe0;font-size:9px;white-space:nowrap}
+#os-quest-pill .os-missions-list{display:grid;gap:3px;max-height:128px;padding-top:5px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e0b34c55 transparent}
+#os-quest-pill .os-mission-row{position:relative!important;inset:auto!important;display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:center;gap:6px;width:100%;min-height:27px;margin:0;padding:3px 6px;border:1px solid #ffffff1c;border-radius:6px;background:#ffffff0b;color:#f5f8fc;text-align:left;box-shadow:none;overflow:hidden;touch-action:pan-y;}
+#os-quest-pill .os-mission-row:active{background:#ffffff1d;border-color:#ffd16688}
+#os-quest-pill .os-mission-icon{display:grid;place-items:center;width:17px;height:17px;border-radius:5px;background:#ffd16622;color:#ffd978;font-size:11px}
+#os-quest-pill .os-mission-copy{display:block;min-width:0;overflow:hidden}
+#os-quest-pill .os-mission-copy b{display:block;margin:0;color:#ffe09a;font-size:10px;line-height:1.1;letter-spacing:.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#os-quest-pill .os-mission-copy small{display:block;margin:2px 0 0;color:#e0e8f0;font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#os-quest-pill .os-mission-state{max-width:88px;color:#bcd0df;font-size:9px;line-height:1.1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#os-quest-pill .os-mission-row.active{border-color:#ffd16688;background:#b983251c}
+#os-quest-pill .os-mission-row.active .os-mission-state{color:#ffe08a}
+#os-quest-pill .os-mission-row.done .os-mission-state{color:#8de1a0}
+#os-quest-pill .os-mission-row.locked .os-mission-state{color:#f4b6a0}
+@media(max-width:900px){#os-quest-pill{top:calc(100px + env(safe-area-inset-top));width:min(320px,44vw);max-height:158px;padding:7px 8px}#os-quest-pill .os-missions-list{max-height:116px}}
+@media(max-width:650px){#os-quest-pill{right:calc(8px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));width:min(290px,48vw);max-height:148px;padding:6px 7px}#os-quest-pill .os-missions-list{max-height:106px}#os-quest-pill .os-mission-state{max-width:72px;font-size:8px}}
 #os-victory{position:fixed;z-index:190;left:50%;top:27%;width:min(390px,calc(100vw - 34px));padding:14px 18px;transform:translate(-50%,-12px) scale(.93);opacity:0;visibility:hidden;border:1px solid #ffe09c99;border-radius:13px;background:linear-gradient(120deg,#15243aF5,#3b2d20F2);box-shadow:0 12px 35px #0009;text-align:center;pointer-events:none;transition:opacity .18s,transform .24s,visibility .18s}
 #os-victory.show{opacity:1;visibility:visible;transform:translate(-50%,0) scale(1)}
 #os-victory b{display:block;color:#ffe08a;font:800 29px 'Barlow Condensed',system-ui,sans-serif;letter-spacing:1.1px;text-shadow:0 2px 0 #78451b}
@@ -3799,7 +3814,7 @@ for(const[x,z]of[[-30,1192],[30,1192],[-58,1180],[58,1180],[-22,1232],[22,1232]]
 <script id="os-overhaul-systems">
 (()=>{
  const rail=document.createElement("div");rail.id="os-toast-rail";document.body.appendChild(rail);
- const quest=document.createElement("div");quest.id="os-quest-pill";quest.innerHTML='<b>OBJETIVO ATIVO</b><span></span><small></small><i><em></em></i>';document.body.appendChild(quest);
+ const quest=document.createElement("div");quest.id="os-quest-pill";quest.innerHTML='<div class="os-mission-head"><b>MISSÕES DOS PERSONAGENS</b><span>TOQUE PARA VER</span></div><div class="os-missions-list" aria-label="Missões de todos os personagens"></div>';document.body.appendChild(quest);
  const victory=document.createElement("div");victory.id="os-victory";victory.innerHTML='<b>MISSÃO CONCLUÍDA!</b><span>Recompensas recebidas. Próximo desafio liberado.</span>';document.body.appendChild(victory);
  let victoryTimer=0;
  window.__OS_TOAST=(message,duration=2)=>{
@@ -3813,22 +3828,32 @@ for(const[x,z]of[[-30,1192],[30,1192],[-58,1180],[58,1180],[-22,1232],[22,1232]]
   const life=Math.max(1.5,Math.min(5,Number(duration)||2));
   setTimeout(()=>{if(!card.isConnected)return;card.style.animation="osToastOut .2s ease-in forwards";setTimeout(()=>card.remove(),220)},life*1000);
  };
- const labels={
-  pirata:[['Mate 5 marinheiros',5],['Derrote o Capitão da Marinha',1]],
-  marinha:[['Mate 5 piratas',5],['Derrote o Capitão Pirata',1]],
-  selva:[['Derrote 6 macacos',6],['Derrote 4 gorilas',4],['Derrote o Rei Gorila',1]],
-  arlong:[['Derrote 5 Homens-Peixe',5],['Derrote Arlong',1]]
- };
- const qTitle=quest.querySelector("span"),qCount=quest.querySelector("small"),qBar=quest.querySelector("em");
+ const missionList=quest.querySelector(".os-missions-list");
+ const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
  let lastQuestKey="";
  const updateQuest=()=>{
-  const active=typeof D!=="undefined"&&D.mq&&labels[D.mq.c]&&labels[D.mq.c][D.mq.i];
   const playing=!document.body.classList.contains("menu")&&!window.travado&&!window.pausado;
-  quest.style.display=active&&playing?"block":"none";
-  if(!active)return;
-  const n=Math.max(0,Number(D.mq.n)||0),need=active[1],key=[D.mq.c,D.mq.i,n].join(":");
-  if(key!==lastQuestKey){lastQuestKey=key;qTitle.textContent=active[0];qCount.textContent=n+" / "+need+" concluídos";qBar.style.width=Math.min(100,n/need*100)+"%"}
+  quest.style.display=playing?"block":"none";
+  if(!playing)return;
+  let rows=[];
+  try{rows=typeof window.__OS_MISSION_SUMMARY==="function"?window.__OS_MISSION_SUMMARY():[]}catch(error){console.warn("Resumo de missões indisponível:",error)}
+  const key=rows.map(row=>[row.key,row.task,row.status,row.progress,row.need,row.level].join("~")).join("|");
+  if(key===lastQuestKey)return;
+  lastQuestKey=key;
+  missionList.innerHTML=rows.length?rows.map(row=>{
+   const stateClass=row.active?"active":row.done?"done":row.locked?"locked":"";
+   const stateText=row.active?`${row.progress}/${row.need} · ATIVA`:row.status;
+   const icon=row.active?"⚔":row.done?"✓":row.locked?"🔒":"⚑";
+   return `<button type="button" class="os-mission-row ${stateClass}" data-mission-npc="${escapeHtml(row.key)}"><span class="os-mission-icon">${icon}</span><span class="os-mission-copy"><b>${escapeHtml(row.npc)}</b><small>${escapeHtml(row.task)}</small></span><span class="os-mission-state">${escapeHtml(stateText)}</span></button>`;
+  }).join(""):'<div class="os-mission-row"><span class="os-mission-icon">⚑</span><span class="os-mission-copy"><b>Nenhuma missão encontrada</b><small>Fale com um personagem para receber ordens.</small></span></div>';
  };
+ quest.addEventListener("click",event=>{
+  const row=event.target.closest("[data-mission-npc]");
+  if(!row)return;
+  const npc=row.dataset.missionNpc;
+  if(npc==="arlongStory"&&typeof window.abrirMissoesArlong==="function")window.abrirMissoesArlong();
+  else if(typeof window.abrirChain==="function")window.abrirChain(npc);
+ });
  setInterval(updateQuest,300);updateQuest();
  const oldReward=reward;
  reward=(enemy)=>{
