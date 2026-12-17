@@ -1656,14 +1656,16 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
       return `<article class="inv-slot" style="--item:${corRar(fruit)}">
         <div class="inv-icon"><img src="${ICON[fruit]||window.OS_PLACEHOLDER}" alt="${fruitDisplay(fruit)}"></div>
         <div class="inv-meta"><b>${fruitDisplay(fruit)}</b><small>${INFO[fruit]?.d||"Poder de fruta"}</small><em>${held?"Na mão":`Quantidade: x${count}`}${D.fruit===fruit?" · Poder atual":""}</em></div>
-        <button class="inv-action" data-eat-fruit="${fruit}" data-source="${source}" ${D.fruit===fruit?"disabled":""}>${D.fruit===fruit?"Em uso":"Comer"}</button>
+        <button class="inv-action" data-eat-fruit="${fruit}" data-source="${source}" ${held||D.mao?"disabled":""}>${held?"Na mão":"Retirar"}</button>
       </article>`;
     }).join(""):'<div class="inv-empty"><span>🍈</span><b>Nenhuma fruta guardada</b><small>Compre no Mercado de Frutas ou use a roleta.</small></div>';
     panel("Frutas",`${current}<div class="inv-grid">${content}</div>`);
     $("panel").classList.add("inventory-panel");
     $("panel").querySelectorAll("[data-eat-fruit]").forEach(btn=>btn.onclick=()=>{
       const fruit=btn.dataset.eatFruit,source=btn.dataset.source;
-      if(FR[fruit])startEat(fruit,source);
+      if(!FR[fruit]||source!=="inv"||!(Number(D.inv[fruit])>0)||!maoLivre())return;
+      if(eating||dead)return say("Não dá pra retirar agora");
+      D.inv[fruit]>1?D.inv[fruit]--:delete D.inv[fruit];D.mao=fruit;save();window.salvarJa&&window.salvarJa();closeP();say(fruitDisplay(fruit)+" está na sua mão",3);
     });
   };
 
@@ -1681,7 +1683,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 })();
 </script>
 
-<script>setTimeout(()=>{try{giver.p.set(24.5,0,-11.5);seller.p.set(-22,0,24.8);for(const s of spots){if(/guia/i.test(s.t)){s.x=24.5;s.z=-11.5}if(/frutas$/i.test(s.t)&&/Ver|Comprar/.test(s.t)){s.x=-22;s.z=20.2}if(/Roleta/i.test(s.t)){s.x=22;s.z=23}}}catch(e){}},3000)</script>
+<script>setTimeout(()=>{try{giver.p.set(24.5,0,-11.5);seller.p.set(688,0,193);for(const s of spots){if(/guia/i.test(s.t)){s.x=24.5;s.z=-11.5}if(/frutas$/i.test(s.t)&&/Ver|Comprar/.test(s.t)){s.x=688;s.z=188.4}if(/Roleta/i.test(s.t)){s.x=22;s.z=23}}}catch(e){}},3000)</script>
 <script>
 (()=>{
 let tab=null;
@@ -1693,14 +1695,17 @@ inventory=function(){
  const cnt={Frutas:rows.length,Itens:0,Espadas:0,Armas:0,"Estilos de luta":1};
  let body,sub;
  if(tab=="Frutas"){sub=rows.length+" "+(rows.length==1?"item":"itens")+" · por raridade";
-  body=rows.length?(()=>{const card=({f,s,n})=>{const g=FRUIT_RARITY[f]??5,R=RARITY_INFO[g],c=R.color;return`<article class="inv-slot inv-fruit" style="--item:${c};--rarity:${c}"><div class="inv-icon"><img src="${ICON[f]||window.OS_PLACEHOLDER}" alt=""></div><div class="inv-meta"><b>${fruitDisplay(f)}</b><small>${INFO[f]?.d||""}</small><em>${s=="mao"?"Na mão":"Quantidade: x"+n}${D.fruit==f?" · Poder atual":""}</em></div><button class="inv-action" data-eat="${f}" data-src="${s}" ${D.fruit==f?"disabled":""}>${D.fruit==f?"Em uso":"Comer"}</button></article>`},gr={};for(const r of rows){const g=FRUIT_RARITY[r.f]??5;(gr[g]=gr[g]||[]).push(r)}return Object.keys(gr).map(Number).sort((x,y)=>x-y).map(g=>{const R=RARITY_INFO[g];return`<h4 class="inv-rar" style="--rc:${R.color}"><span>GRAU ${g} · ${R.name.toUpperCase()}</span><b>${gr[g].length}</b></h4>`+gr[g].sort((x,y)=>fruitDisplay(x.f).localeCompare(fruitDisplay(y.f))).map(card).join("")}).join("")})():'<div class="inv-empty"><span>🍈</span><b>Nenhuma fruta guardada</b><small>Compre no Mercado de Frutas ou use a roleta.</small></div>'}
+  body=rows.length?(()=>{const card=({f,s,n})=>{const g=FRUIT_RARITY[f]??5,R=RARITY_INFO[g],c=R.color;return`<article class="inv-slot inv-fruit" style="--item:${c};--rarity:${c}"><div class="inv-icon"><img src="${ICON[f]||window.OS_PLACEHOLDER}" alt=""></div><div class="inv-meta"><b>${fruitDisplay(f)}</b><small>${INFO[f]?.d||""}</small><em>${s=="mao"?"Na mão":"Quantidade: x"+n}${D.fruit==f?" · Poder atual":""}</em></div><button class="inv-action" data-eat="${f}" data-src="${s}" ${s!="inv"||D.mao?"disabled":""}>${s!="inv"?"Na mão":"Retirar"}</button></article>`},gr={};for(const r of rows){const g=FRUIT_RARITY[r.f]??5;(gr[g]=gr[g]||[]).push(r)}return Object.keys(gr).map(Number).sort((x,y)=>x-y).map(g=>{const R=RARITY_INFO[g];return`<h4 class="inv-rar" style="--rc:${R.color}"><span>GRAU ${g} · ${R.name.toUpperCase()}</span><b>${gr[g].length}</b></h4>`+gr[g].sort((x,y)=>fruitDisplay(x.f).localeCompare(fruitDisplay(y.f))).map(card).join("")}).join("")})():'<div class="inv-empty"><span>🍈</span><b>Nenhuma fruta guardada</b><small>Compre no Mercado de Frutas ou use a roleta.</small></div>'}
  else if(tab=="Estilos de luta"){sub="1 item · por raridade";const on=kit==0;
   body=`<h4 style="letter-spacing:2px;margin:6px 2px">COMUM</h4><article class="inv-slot" style="--item:#f0b27a;--rarity:#c5c5c5"><div class="inv-icon">${ico("soco","in")}</div><div class="inv-meta"><b>Combate <span style="background:#ddd;color:#222;border-radius:10px;padding:0 8px;font-size:11px">COMUM</span></b><small>Seu estilo básico de combate.</small><em>${on?"Equipado · ":""}Maestria ${mast()}</em></div><div style="display:flex;flex-direction:column;gap:5px"><button class="inv-action" data-sty="1" ${on?"disabled":""}>${on?"Ativo":"Equipar"}</button><button class="inv-action" data-insp="1">🔍 Inspecionar</button></div></article>`}
  else{sub="0 itens";body=`<div class="inv-empty"><span>☠</span><b>Nada aqui ainda</b><small>Esta categoria está vazia.</small></div>`}
  panel("Inventário",`<div class="inv-layout"><nav class="inv-sidebar">${cats.map(c=>`<button class="inv-category ${c==tab?"active":""}" data-tab="${c}"><span>${c}</span><b>${cnt[c]}</b></button>`).join("")}</nav><div class="inv-main"><div class="inv-main-head"><b>${tab}</b><small>${sub}</small></div><div class="inv-grid">${body}</div></div></div>`);
  const p=$("panel");p.classList.add("inventory-panel");
  p.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;inventory()});
- p.querySelectorAll("[data-eat]").forEach(b=>b.onclick=()=>startEat(b.dataset.eat,b.dataset.src));
+ p.querySelectorAll("[data-eat]").forEach(b=>b.onclick=()=>{const f=b.dataset.eat;
+   if(b.dataset.src!="inv"||!(Number(D.inv[f])>0)||!maoLivre())return;
+   if(eating||dead)return say("Não dá pra retirar agora");
+   D.inv[f]>1?D.inv[f]--:delete D.inv[f];D.mao=f;save();window.salvarJa&&window.salvarJa();closeP();say(fruitDisplay(f)+" está na sua mão",3)});
  p.querySelectorAll("[data-sty]").forEach(b=>b.onclick=()=>{me.act=null;me.blk=0;kit=0;setKit();save();inventory()});
  p.querySelectorAll("[data-insp]").forEach(b=>b.onclick=()=>say("Combate · Maestria "+mast()+" · estilo básico de combate",3));
 };
@@ -1759,9 +1764,9 @@ inventory=function(){
 /* ===== Banca do mercado de frutas + fallback de ícone ===== */
 document.addEventListener("error",e=>{const im=e.target;if(im&&im.tagName==="IMG"&&im.closest&&im.closest(".inv-icon")){const s=document.createElement("span");s.className="fruit-fb";s.textContent="🍈";im.replaceWith(s)}},true);
 (()=>{
-  const X=-22,Z_FRENTE=20.3,Z_FUNDO=26.6,y0=Math.max(0,H(X,23));
+  const DZ=168.2,X=688,Z_FRENTE=20.3,Z_FUNDO=26.6,y0=Math.max(0,H(X,23));
   const madeira="#8a5a32",escura="#5a3a22",tampo="#d9a566";
-  const g=new T.Group();g.position.set(0,y0,0);S.add(g);
+  const g=new T.Group();g.position.set(0,y0,DZ);S.add(g);
   const B=(w,h,d,c,x,y,z,rx=0)=>{const m=box(w,h,d,c,x,y,z,g);m.rotation.x=rx;return m};
   // balcão (a banca em si)
   B(9.4,2.4,1.9,madeira,X,1.2,21.2);
@@ -1794,14 +1799,14 @@ document.addEventListener("error",e=>{const im=e.target;if(im&&im.tagName==="IMG
   pinta();
   try{Promise.race([document.fonts.load("84px 'Pirata One'"),new Promise(r=>setTimeout(r,3000))]).then(pinta)}catch{}
   const placa=new T.Mesh(new T.PlaneGeometry(6.4,1.6),new T.MeshBasicMaterial({map:tex}));
-  placa.position.set(X,5.4,19.35);placa.rotation.y=Math.PI;
+  placa.position.set(X,5.4,19.35+168.2);placa.rotation.y=Math.PI;
   // colisão: o jogador não atravessa a banca (nem chega atrás dela)
-  for(let x=X-5;x<=X+5.01;x+=1.4)solid.push({x,z:21.2,r:1.2});
-  for(const sx of[-1,1])for(const z of[22.8,24.4,26])solid.push({x:X+sx*5.2,z,r:1.1});
-  for(let x=X-4;x<=X+4.01;x+=2)solid.push({x,z:Z_FUNDO,r:1.2});
+  for(let x=X-5;x<=X+5.01;x+=1.4)solid.push({x,z:21.2+DZ,r:1.2});
+  for(const sx of[-1,1])for(const z of[22.8,24.4,26])solid.push({x:X+sx*5.2,z:z+DZ,r:1.1});
+  for(let x=X-4;x<=X+4.01;x+=2)solid.push({x,z:Z_FUNDO+DZ,r:1.2});
   // vendedor atrás da banca, olhando para quem chega (-z)
-  const fix=()=>{try{seller.p.set(X,y0,24.8);seller.g.rotation.y=Math.PI;
-    for(const s of spots)if(/Ver frutas|Comprar frutas/.test(s.t||"")){s.x=X;s.z=20.2;s.t="Ver frutas"}}catch{}};
+  const fix=()=>{try{seller.p.set(X,y0,24.8+DZ);seller.g.rotation.y=Math.PI;
+    for(const s of spots)if(/Ver frutas|Comprar frutas/.test(s.t||"")){s.x=X;s.z=20.2+DZ;s.t="Ver frutas"}}catch{}};
   fix();setTimeout(fix,500);setTimeout(fix,3300);
 })();
 </script>
@@ -3368,7 +3373,7 @@ D.facOk&&nascer();}
       const r=physAviso(actor,dt,moving);
       if(actor===me){
         const dentro=Math.hypot(P.x,P.z-Z)<105;
-        if(dentro&&!avisou){avisou=1;(D.lv||1)<20?say("⚠ Arlong Park: ilha de nível 20+. Homens-Peixe Nv.20 · Arlong Nv.25",5):say("Arlong Park — Homens-Peixe Nv.20 · Arlong Nv.25",3.5)}
+        if(dentro&&!avisou){avisou=1;}
         else if(!dentro&&Math.hypot(P.x,P.z-Z)>130)avisou=0;
       }
       return r;
