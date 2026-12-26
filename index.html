@@ -9320,7 +9320,7 @@ requestAnimationFrame(loop);
 <script>
 /* === Haki de Armamento: missão em 3 ilhas, evolução por golpes === */
 (()=>{
-const preto=new T.MeshBasicMaterial({color:"#030305"}),rosto=new T.MeshBasicMaterial({color:"#030305",transparent:true,opacity:.65});
+const preto=new T.MeshLambertMaterial({color:"#030305"}),rosto=new T.MeshBasicMaterial({color:"#030305",transparent:true,opacity:.65});
 let on=false,pecas=null,ultXp=0;window.__hakiOn=false;
 /* nível enviado ao servidor: 0 = desligado, 1-5 = partes cobertas */
 window.__hkSt=()=>on&&D.haki?[1,15,35,60,100].filter(n=>(D.hakiLv|0||1)>=n).length:0;
