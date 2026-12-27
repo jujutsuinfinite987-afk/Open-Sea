@@ -2,11 +2,11 @@
 
 <html lang="pt-BR"><head>
 <script>
-/* DIVISÃO DOS FIRESTORES: 1 (star-super-v2) = roupas/oficina, economia, banimentos | 2 = contas | 3 = online, drops, clima */
+/* DIVISÃO DOS FIRESTORES: 1 (star-super-v2) = roupas/oficina, economia, banimentos | 2 = contas | 3 = drops, clima */
 (()=>{
 const F2={id:"jujutsu-infinite-v2",key:"AIzaSyA5nbtc7JK1BD9KHo-CvDp6wPqE5u09uM0"},
 F3={id:"star-super-v3",key:"AIzaSyBQ84_xSLrb8Yz17b1dWSt-pdZeYytqbq0"},
-ROTA={"Players 1.7":F2,servidores:F3,drops:F3,clima:F3},
+ROTA={"Players 1.7":F2,drops:F3,clima:F3},
 RE=/^https:\/\/firestore\.googleapis\.com\/v1\/projects\/star-super-v2\/databases\/\(default\)\/documents\/([^\/?:]+)/;
 const rota=u=>{u=String(u);const m=u.match(RE),d=m&&ROTA[decodeURIComponent(m[1])];if(!d)return null;
  return u.replace("/projects/star-super-v2/","/projects/"+d.id+"/").replace(/([?&]key=)[^&]+/,"$1"+d.key)};
@@ -11411,6 +11411,17 @@ setInterval(()=>{if(!mic)return;const n=info();
  if(n.l.id!==meuId){limpa();ola();return}
  for(const[id,x]of pares){const o=n.w.get(id);if(!x.g)continue;
   const d=o?o.p.distanceTo(me.p):1e9;x.g.gain.value=Math.max(0,Math.min(1,(60-d)/50))}},200);
+})();
+</script>
+<script>
+/* chat e voz ficam alinhados à esquerda do botão de menu, com o mesmo tamanho e visual */
+(()=>{const $=i=>document.getElementById(i);
+setInterval(()=>{const m=$("menub"),b=$("os-bpb"),v=$("os-voz"),p=$("os-bp");if(!m||!b||!v)return;
+ const r=m.getBoundingClientRect();if(!r.width)return;const c=getComputedStyle(m),g=r.width*.23;
+ [[v,1],[b,2]].forEach(([e,n])=>{Object.assign(e.style,{left:r.left-n*(r.width+g)+"px",top:r.top+"px",width:r.width+"px",height:r.height+"px",
+  boxSizing:"border-box",padding:"0",margin:"0",border:c.border,borderRadius:c.borderRadius});
+  e.style.background=e===v&&v.classList.contains("on")?"#1f8f4f":c.backgroundColor});
+ if(p){p.style.left=Math.max(4,r.left-g-Math.min(300,innerWidth*.7))+"px";p.style.top=r.bottom+6+"px"}},300);
 })();
 </script>
 </body>
