@@ -2254,7 +2254,7 @@ act(me,"k"+i,d,[a],()=>{sfx(f?300:480+i*40,.1,"triangle");
 if(f){area(me,9,25,{kb:18,up:16,down:1,big:1,br:1});Z(.6,.06)}else area(me,8,25,{kb:4,stun:.34});if(sel()=="alien"){arco(i,f?2:1.35);f&&onda2(U(1),12,CI)}},mv);
 chain=i+1;chainT=f?0:.8;f&&(chain=0,me.cd=.35)}
 window.__katSel=()=>tem()?sel():null;
-window.__todasEspadas=()=>{for(const E of Object.values(ESP))D[E.flag]=1;return Object.values(ESP).map(E=>E.nome)};
+window.__todasEspadas=()=>{for(const E of Object.values(ESP))D[E.flag]=1;D.trabucoPago=1;return Object.values(ESP).map(E=>E.nome)};
 /* combo próprio da Arma Alienígena (não usa o da katana) */
 const AM=[[.42,.17,6],[.44,.17,6],[.78,.34,8]];
 function alienM1(){if(eating)return;const A=me.act;if(A&&/^al[01]$/.test(A.name)&&A.i>0&&me.t>AM[A.name[2]][1]+.14&&me.stun<=0&&me.down<=0&&!dead)me.act=null;if(!free()||me.cd>0){buf=.4;return}me.blk=0;aim();
@@ -12940,14 +12940,14 @@ const dia0=dayStep;dayStep=function(){dia0();U1.limpo&&(U1.limpo.value=ate?1:0);
 let relogioEv=0;
 /* final: céu branco, explosão e volta gradual */
 let fimT=0,estourou=false,flashFim=null;
-window.__tacoNpc=()=>!!D.tacoEvId&&!ate&&!fimT;
+window.__tacoNpc=()=>true;
 const dia1=dayStep;dayStep=function(){dia1();if(!fimT)return;const t=(performance.now()-fimT)/1000,k=t<2?t/2:t<3?1:Math.max(0,1-(t-3)/6);
  U1.top.value.lerp(BRANCO,k);U1.hor.value.lerp(BRANCO,k);U1.night.value*=1-k;S.background.copy(U1.hor.value);S.fog.color.copy(U1.hor.value)};
 function animaFim(){if(!fimT)return;const t=(performance.now()-fimT)/1000;
  if(t>=2&&!estourou){estourou=true;sfx(45,1.8,"sawtooth");sfx(90,1,"square");shake=2;
   for(let i=0;i<8;i++){const a=i*.785;burst(new V3(P.x+Math.cos(a)*30,P.y+18+(i%3)*9,P.z+Math.sin(a)*30),i%2?"#ffffff":"#ffd23f",40,34)}}
  flashFim.style.opacity=t<2?0:Math.max(0,1-(t-2)/2);
- if(t>9){fimT=0;flashFim.remove();say("Dizem que o Seu Taco apareceu escondido na ilha inicial...",4)}}
+ if(t>9){fimT=0;flashFim.remove();say("Dizem que o Seu Taco apareceu na praça da ilha inicial!",4)}}
 
 /* chuva de tacos: uma única malha instanciada (leve no celular) */
 const o=new T.Object3D;
@@ -12978,8 +12978,8 @@ function termina(){
 let tq=null,tqT=performance.now();
 function seuTaco(){
  const ve=window.__tacoNpc();
- if(!tq){if(!ve||!window.__OS_PISO_ILHA)return;const x=-234.5,z=-205,y=window.__OS_PISO_ILHA({x,y:2,z},-2.5);
-  const taqueiro={f:fighter("#3f6fb0","#c98e62","#3a2a1a",999,{name:"Seu Taco 🌮",hat:"#c8302e",th:6.8})},f=taqueiro.f;f.p.set(x,y,z);f.g.position.copy(f.p);f.g.rotation.y=Math.atan2(x+150,z+258);
+ if(!tq){if(!ve||!window.__OS_PISO_ILHA)return;const x=-150,z=-228,y=window.__OS_PISO_ILHA({x,y:20,z},-2.5);
+  const taqueiro={f:fighter("#3f6fb0","#c98e62","#3a2a1a",999,{name:"Seu Taco 🌮",hat:"#c8302e",th:6.8})},f=taqueiro.f;f.p.set(x,y,z);f.g.position.copy(f.p);f.g.rotation.y=0;
   {const h=new T.Group;h.position.set(0,3.9,0);taqueiro.f.body.add(h);
  const lam=c=>new T.MeshLambertMaterial({color:c,side:T.DoubleSide,emissive:c,emissiveIntensity:.2});
  const casca=new T.Mesh(new T.CylinderGeometry(1.4,1.4,1,18,1,false,-Math.PI/2,Math.PI),lam("#f2b83a"));casca.rotation.x=Math.PI/2;h.add(casca);
@@ -13015,13 +13015,13 @@ window.__osItens=()=>(antes?antes():[]).concat(tacos()?[slot("🌮","Taco","Moed
 /* loja */
 const loja=document.createElement("div");loja.className="os-menu";document.body.append(loja);
 function abre(msg){
- loja.innerHTML=`<div class="card"><h2>🌮 Loja do Seu Taco</h2><p>${msg||"Você tem <b>"+tacos()+"</b> tacos."}</p><button data-c="xp">🎟️ Cupom 2x XP (30 min) · ${PRECO_XP} 🌮</button><button data-c="ticket">🎫 Ticket Dourado · ${PRECO_TICKET} 🌮</button>${D.tacoesp?"":`<button data-c="esp">🗡️ Espada de Tacos · ${PRECO_ESP} 🌮</button>`}<button class="s" data-c="x">Fechar</button></div>`;
+ loja.innerHTML=`<div class="card"><h2>🌮 Loja do Seu Taco</h2><p>${msg||"Você tem <b>"+tacos()+"</b> tacos."}</p><button data-c="xp">🎟️ Cupom 2x XP (30 min) · ${PRECO_XP} 🌮</button><button data-c="ticket">🎫 Ticket Dourado · ${PRECO_TICKET} 🌮</button>${D.tacoesp?`<button disabled>🗡️ Espada de Tacos · ✅ Já é sua</button>`:`<button data-c="esp">🗡️ Espada de Tacos · ${PRECO_ESP} 🌮</button>`}${D.trabucoPago?`<button disabled>🔫 Trabuco de Taco · ✅ Já é seu</button>`:`<button data-c="trab">🔫 Trabuco de Taco · 200 🌮</button>`}<button class="s" data-c="x">Fechar</button></div>`;
  loja.classList.add("on")}
 window.__lojaTacos=()=>abre();
 loja.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!b)return;const c=b.dataset.c;
  if(c==="x")return loja.classList.remove("on");
- if(c==="esp"&&D.tacoesp)return;const preco=c==="xp"?PRECO_XP:c==="esp"?PRECO_ESP:PRECO_TICKET;if(tacos()<preco)return abre("Faltam <b>"+(preco-tacos())+"</b> tacos.");
- D.taco=tacos()-preco;if(c==="xp")D.cupomXP=(D.cupomXP|0)+1;else if(c==="esp")D.tacoesp=1;else D.ticketOuro=(D.ticketOuro|0)+1;salva();
+ if(c==="esp"&&D.tacoesp||c==="trab"&&D.trabucoPago)return;const preco=c==="xp"?PRECO_XP:c==="esp"?PRECO_ESP:c==="trab"?200:PRECO_TICKET;if(tacos()<preco)return abre("Faltam <b>"+(preco-tacos())+"</b> tacos.");
+ D.taco=tacos()-preco;if(c==="xp")D.cupomXP=(D.cupomXP|0)+1;else if(c==="esp")D.tacoesp=1;else if(c==="trab")D.trabuco=D.trabucoPago=1;else D.ticketOuro=(D.ticketOuro|0)+1;salva();
  abre("Comprado! Está no inventário. Sobraram <b>"+tacos()+"</b> tacos.")});
 
 /* Firestore: todo mundo confere o evento */
@@ -13047,7 +13047,7 @@ document.addEventListener("submit",async e=>{const i=e.target.querySelector&&e.t
 /* ===== Trabuco de Taco: primeira arma de fogo ===== */
 (()=>{
 const comum=()=>window.__katSel&&window.__katSel()==="trabucoN",ml=()=>{try{return ML(comum()?"Trabuco":"Trabuco de Taco")|0}catch(e){return 0}};
-setInterval(()=>{D.trabuco||(D.trabuco=1)},2000);D.trabuco=1;
+const trava=()=>{!D.trabucoPago&&D.trabuco&&(D.trabuco=0)};setInterval(trava,500);trava();
 /* símbolo de taco desenhado em canvas (envelopamento e foto) */
 const taco=(c,x,y,r)=>{c.save();c.translate(x,y);
  ["#3f9a3a","#d93a2a","#3f9a3a","#d93a2a","#3f9a3a"].forEach((cor,i)=>{c.fillStyle=cor;c.beginPath();c.arc((i-2)*r*.38,-r*.12-(i%2?r*.06:0),r*.28,0,7);c.fill()});
